@@ -1,7 +1,8 @@
 # Should schemas also constrain note body sections, and how?
 
 Type: grilling
-Status: open
+Status: claimed
+Assignee: user
 Blocked by: 13, 15, 16, 17, 20, 22, 23, 24, 25, 28
 
 Every blocker is resolved. Open tickets 31, 33, 34, 35 and 37 use the Answer of
@@ -9,88 +10,57 @@ this ticket. They do not block it. See "Order against open tickets".
 
 ## Question
 
-[Ticket 20's Answer](./20-schema-note-typing-and-validation.md) limits schema
-checks to frontmatter. Decide whether schemas also describe the body. Decide the
-body description. Decide where that capability lives.
+[The schema typing decision](./20-schema-note-typing-and-validation.md) limits checks to frontmatter. Decide whether to keep that limit.
 
-Decide scope first (decision 1). Decisions 2 to 5, 7 and 10 to 12 cover
-architecture. They change contracts that other tickets fix.
-Decisions 6, 8 and 9 add schema grammar and product surface.
+### Scope
 
-Decisions: Use
-[ticket 36's decision-record rules](./36-reconcile-decisions-and-audit-coverage.md#decision-records-and-evidence-gates).
-Keep decision evidence separate from implementation gates.
+1. Choose one scope:
+   - Keep frontmatter-only checks. Keep `sections` an unknown-key error. Keep the field-key locator. Stop after this decision.
+   - Specify interfaces for future body checks. Record the grammar in **Not yet specified**. Do not add a check.
+   - Specify the interfaces and the grammar. Compare heading rules with rules for sections, blocks, and token budgets.
 
-1. Decide the scope.
-   - Option a: keep schemas frontmatter-only and record the pressure.
-   - Option b: decide only the seams (decisions 2 to 5, 7 and 10 to 12).
-     Put the grammar in the fog of the map.
-   - Option c: decide the seams and the grammar.
-2. Decide which body facts the check reads. Ticket 23 fixed the facts that exist
-   (see the inputs below). Decide if the check reads stored headings only, or
-   also `NoteDoc` ranges and source text.
-3. Decide the type that carries headings into the check. `schema` cannot import
-   `note` (ticket 20). Ticket 35 places the type. This ticket names its fields.
-4. Decide how the check treats a heading that the parser finds inside a quote or
-   a list item. The stored `Heading` has no container flag.
-5. Decide the violation locator. Ticket 20 uses a field key. Decide the body
-   locator (a heading path?) and the delta key for a body violation. Decide
-   what a "missing section" violation points to.
-6. Decide the schema format extension: the key name, the strict TOML shape, and
-   flat or nested entries.
-7. Decide how body rules compose. Cover `extends`, several classes, the `global`
-   layer, `$ref` and the class-owned `[binding]` table.
-8. Decide whether a heading-only subset is the first step. The subset has
-   required headings, order, depth (level), header patterns and occurrence
-   bounds. Prove whether stored headings supply all needed facts.
-9. Decide whether later content blocks and token budgets are in scope. If yes,
-   decide the token counter and the source of block ranges.
-10. Decide the interplay with templates. A template creates the body skeleton.
-    The schema must not duplicate it or fight it.
-11. Decide the reporting of broken body rules. Decide the violation code family.
-    Decide which broken rules are schema errors (exit code 2 in ticket 20).
-12. Decide whether the index needs a new persisted fact. If yes, name its facet
-    and the format epoch bump (tickets 24 and 25).
+Record agent use as design pressure only. Do not specify agent workflows.
 
-Record agent needs as design pressure only. Do not decide an agent workflow
-here. See "Inputs from the forward-consumer decision".
+### Interfaces
 
-Facts: `Note` persists headings. A stored heading holds a level, markup-stripped
-display text and a start line (`src/note/model.rs`, `src/note/heading.rs`).
-`Note` persists list items. A task is a list item (`Note::tasks` filters
-`Note::lists`). `Note` does not persist paragraphs, code blocks or tables.
-Ticket 23 confirms this. It stores no paragraph, code block or table. `NoteDoc`
-holds code ranges but no paragraph or table range. Templates create the body
-skeleton. A body schema must not duplicate or fight them. IWE checks body
-structure with an ordered, greedy, non-backtracking section matcher and token
-budgets (`docs/document-schema.md` in IWE, see the IWE inputs below). mdschema
-does something similar. No one read it. [S] marks an unreviewed source claim.
-Diagnostics need body locations. Ticket 23 decides how adapters get them.
+2. Choose inputs for each check. Compare the stored `headings` facet with facts from a fresh parse. Use the same source revision for heading facts, section extents, and text slices. Check open buffers without reading the store.
+3. Name the fields in the heading input type. Keep the checker pure and span-free. Keep `schema` independent of `note`. Leave type placement to [Single crate or workspace, and what is the public surface?](./35-crate-topology-and-public-surface.md).
+4. Decide which headings count. Cover headings in quotes and lists. Define the text that the matcher uses. Check empty headings, math, and headings on more than one line. Keep the heading rule for task queries.
+5. Define the violation locator and the delta key separately.
+   - Give a missing section a locator without a source range. Keep byte ranges in `NoteDoc`. Let adapters attach ranges.
+   - Check duplicate headings, identical violations, section moves, and changes to body text.
+   - Check path and class changes. State which schema snapshot each side of `check_note(before, after)` uses.
+6. Define rule composition across `extends`, multiple classes, `global`, and `$ref`. Keep `[binding]` in the schema file. Keep the check independent of class order. State the result when two rules apply to the same section.
+7. Define when the host runs each check.
+   - Cover closed files, open buffers after the debounce interval, and rendered output before a write.
+   - State whether the post-render skip rule changes. Keep schemas out of prompts and template generation.
+   - Keep checks advisory for reads and indexing. Keep `didChange` free of write gates. Do not add a heading query source.
+8. Define stable violation codes and their order. Keep severity in the host. Keep schema errors separate from note violations. Keep exit code 2 for schema errors.
+9. Decide whether the check needs a new stored fact.
+   - Compare the cost of reading stored facts with the cost of reading and parsing each closed file. Record measurement limits.
+   - If you add a stored fact, name the facet and the probe case. Apply the format epoch rule.
+   - If you keep the stored facts, show that the extractor fingerprint does not change. Keep schema files out of the fingerprint.
 
-Alternatives:
+### Grammar
 
-- Keep frontmatter-only.
-- Decide the seams only and record the grammar as fog.
-- Use the heading-only subset.
-- Use the full IWE-style sections, blocks and budgets.
+Use this section only if you select a grammar.
 
-Include the keep-as-is option. Keep-as-is means that a `sections` key stays an
-unknown-key error in strict TOML. It also means that the `Violation` locator
-stays a field key.
+10. Define the strict TOML key and shape. Compare flat rules with nested rules. Keep the behavior of schemas without the new key.
+11. Compare a heading-only grammar with the full grammar.
+    - Define which headings must occur. Define order, depth, patterns, and occurrence bounds.
+    - Test overlapping patterns and optional rules with the same match. If you use a wildcard, define where it is valid.
+    - State which rule errors stop schema load.
+12. Decide whether to include blocks and token budgets. If you include them, name the token counter and the source of block ranges. Keep section extents from heading lines and text slices from the source, or name the rules that you replace.
 
-The Answer must name these items (map rule): the alternatives, the invariant
-owner, what becomes removable, what stays unresolved and the affected tickets.
+### Evidence
 
-Evidence the owner needs:
+Use the evidence sections below. The stored `Heading` has a level, display text, and start line (`src/note/model.rs`, `src/note/heading.rs`). `Note::tasks` filters `Note::lists`. The `NoteDoc` prototype scan took 29% of parse time [H]. The research has no measurement from a full builder. The claim about `mdschema` stays unconfirmed [S].
 
-- The scope reading below.
-- The cost of a vault-wide body check from stored headings and from `NoteDoc`.
-  The `NoteDoc` prototype scan took 29% of parse time [H] (ticket 23). No one
-  measured a real builder.
-- The effect of an extra heading field on the extractor fingerprint (ticket 25).
+See the [note document model](./23-note-document-model.md) and the [freshness decision](./25-index-freshness-and-invalidation.md) for the evidence limits. See the [round 4 report](../research/20-prep/round4/report.md) and the [agent-tool research](../research/20-prep/round4/F-agent-and-mcp-vault-tools.md) for the scope of agent use.
 
-Inputs: ticket 20 Answer, `research/20-prep/round4/report.md` and
-`F-agent-and-mcp-vault-tools.md`, note document model (23).
+### Decision record
+
+Use the [decision-record rules](./36-reconcile-decisions-and-audit-coverage.md#decision-records-and-evidence-gates). Keep decision evidence separate from implementation gates. Name the alternatives, the invariant owner, what you can remove, and what stays open. Name the affected tickets and the rules that you replace.
 
 ## Scope reading
 
