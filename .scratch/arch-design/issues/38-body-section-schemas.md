@@ -10,79 +10,40 @@ this ticket. They do not block it. See "Order against open tickets".
 
 ## Question
 
-[The schema typing decision](./20-schema-note-typing-and-validation.md) limits
-checks to frontmatter. Decide whether to keep that limit.
+What TOML rules and checker interface does the approved advisory heading outline
+need?
 
-The options below record the questions at the start of the review.
-See [Approved outline scope](#approved-outline-scope) for the scope decision.
+Use the [approved outline scope](#approved-outline-scope).
+Keep the index format, stored heading facet, and frontmatter delta rule
+unchanged. Do not add a body delta key.
 
-### Scope
+1. Define the TOML key, rule shape, and schema load errors.
+   Keep the behavior of schemas without the new key.
+2. Define how rules combine across `extends`, multiple classes, `global`,
+   and `$ref`. Keep `[binding]` in the schema file. Do not use class order to
+   resolve conflicts.
+3. Define the fresh heading input. Keep the checker pure and span-free.
+   Keep `schema` independent of `note`. Use one source revision for heading
+   facts and locations. Leave type placement to the crate topology decision.
+4. Define logical locators, stable body codes, and violation order.
+   Give missing headings and parents a note-level locator without a range.
+   Keep byte ranges in `NoteDoc`. Leave severity to the host and the registry
+   to the diagnostics decision. Keep exit code 2 for schema errors.
+5. Define tests for matching, occurrence limits, repeated names, order, and
+   nesting. Include Setext, empty, math-only, multiline, quote, and list
+   headings. Keep the task query rule for headings. Check that the extractor
+   fingerprint does not change.
 
-1. Choose one scope:
-   - Keep frontmatter-only checks. Keep `sections` an unknown-key error. Keep
-     the field-key locator. Stop after this decision.
-   - Specify interfaces for future body checks. Record the grammar in
-     **Not yet specified**. Do not add a check.
-   - Specify the interfaces and the grammar. Compare heading rules with rules
-     for sections, blocks, and token budgets.
+### Open host decisions
 
-Record agent use as design pressure only. Do not specify agent workflows.
+Record the host schedule and post-render skip rule as open decisions. Cover
+closed files, open buffers, and rendered output. Keep the existing skip rule
+until a decision changes it.
 
-### Interfaces
+Keep schemas out of prompts and template generation. Do not read the store for
+an open buffer check. Keep `didChange` free of write gates.
 
-2. Choose inputs for each check. Compare the stored `headings` facet with facts
-   from a fresh parse. Use the same source revision for heading facts, section
-   extents, and text slices. Check open buffers without reading the store.
-3. Name the fields in the heading input type. Keep the checker pure and
-   span-free. Keep `schema` independent of `note`. Leave type placement to
-   [Single crate or workspace, and what is the public surface?](./35-crate-topology-and-public-surface.md).
-4. Decide which headings count. Cover headings in quotes and lists. Define the
-   text that the matcher uses. Check empty headings, math, and headings on more
-   than one line. Keep the heading rule for task queries.
-5. Define the violation locator and the delta key separately.
-   - Give a missing section a locator without a source range. Keep byte ranges
-     in `NoteDoc`. Let adapters attach ranges.
-   - Check duplicate headings, identical violations, section moves, and changes
-     to body text.
-   - Check path and class changes. State which schema snapshot each side of
-     `check_note(before, after)` uses.
-6. Define rule composition across `extends`, multiple classes, `global`, and
-   `$ref`. Keep `[binding]` in the schema file. Keep the check independent of
-   class order. State the result when two rules apply to the same section.
-7. Define when the host runs each check.
-   - Cover closed files, open buffers after the debounce interval, and rendered
-     output before a write.
-   - State whether the post-render skip rule changes. Keep schemas out of
-     prompts and template generation.
-   - Keep checks advisory for reads and indexing. Keep `didChange` free of write
-     gates. Do not add a heading query source.
-8. Define stable violation codes and their order. Keep severity in the host.
-   Keep schema errors separate from note violations. Keep exit code 2 for schema
-   errors.
-9. Decide whether the check needs a new stored fact.
-   - Compare the cost of reading stored facts with the cost of reading and
-     parsing each closed file. Record measurement limits.
-   - If you add a stored fact, name the facet and the probe case. Apply the
-     format epoch rule.
-   - If you keep the stored facts, show that the extractor fingerprint does not
-     change. Keep schema files out of the fingerprint.
-
-### Grammar
-
-Use this section only if you select a grammar.
-
-10. Define the strict TOML key and shape. Compare flat rules with nested rules.
-    Keep the behavior of schemas without the new key.
-11. Compare a heading-only grammar with the full grammar.
-    - Define which headings must occur. Define order, depth, patterns, and
-      occurrence bounds.
-    - Test overlapping patterns and optional rules with the same match. If you
-      use a wildcard, define where it is valid.
-    - State which rule errors stop schema load.
-12. Decide whether to include blocks and token budgets. If you include them,
-    name the token counter and the source of block ranges. Keep section extents
-    from heading lines and text slices from the source, or name the rules that
-    you replace.
+Do not add a heading query source. Record agent use as design pressure only.
 
 ### Evidence
 
@@ -350,7 +311,7 @@ These tickets are open. Each consumes the Answer of this ticket.
   owns the envelope, severities and the registry. It has no body or locator
   input today. Its code families are `schema.global.*` and the class codes.
 - [Ticket 35, crate topology](./35-crate-topology-and-public-surface.md): ticket
-  35 places the heading input type that decision 3 names.
+  35 places the heading input type.
 - [Ticket 37, schema internals](./37-schema-internals-simplification.md): ticket
   37 decides imperative option parsing against serde, the error enums and the
   class hierarchy. A new `sections` key changes all three. Ticket 37 does not
@@ -401,8 +362,7 @@ See [research 14](../research/14-fileclass-model-binding-and-validation.md).
   validation. It gives no precedent for tickets 28 and 38. research 14 prints
   28 as `Ticket 27`.
 - Research 14 says "Traces requires body section schemas (ticket 38) for
-  structured notes" [H]. This is a hypothesis, not evidence. Decision 1 stays
-  open.
+  structured notes" [H]. This is a hypothesis, not evidence.
 
 ## Inputs from the agent-tool research
 
@@ -415,14 +375,14 @@ See `research/20-prep/round4/F-agent-and-mcp-vault-tools.md` (section 2.3).
 
 ## Checks before resolution
 
-- Keep the existing frontmatter-only contract unless the user accepts an
-  extension. Do not adopt the seams-only proposal through this review.
+- Check the extension against the approved outline scope. Keep frontmatter
+  checks unchanged outside that scope.
 - Record each earlier rule that the selected extension changes. Give ticket 36
   the exact supersession list.
 - Name the remaining body-check decisions. Do not call an unfinished grammar
   ready for implementation.
-- Give tickets 31 and 33 the check input and scheduling requirements. Do not
-  wait for a numeric debounce interval to define a logical locator.
+- Give tickets 31 and 33 the checker input. Record the open host decisions for
+  those tickets.
 - Give ticket 34 the locator and body-code requirements before it fixes the
   diagnostic envelope. Give tickets 35 and 37 the type and schema changes.
 - Keep a missing-section locator valid without inventing a source range. Let an
@@ -433,12 +393,10 @@ See `research/20-prep/round4/F-agent-and-mcp-vault-tools.md` (section 2.3).
   The frontmatter delta rule stays in force.
 - Check class inheritance, several classes and the `global` layer without
   silently applying field precedence to section order.
-- State whether the extension changes ticket 20's post-render skip rule for
-  missing frontmatter or classes. That rule currently remains in force.
+- Keep ticket 20's post-render skip rule until a decision changes it.
 - Keep byte spans in `NoteDoc`. Keep stored facts and the schema checker
   span-free.
-- Prove an unchanged extractor fingerprint if the extension adds no stored fact.
-  Otherwise name the epoch change and corpus case.
+- Check that the extension leaves the extractor fingerprint unchanged.
 
 Tickets 34 and 37 do not list this ticket as a blocker. Their owners must
 consume its Answer before fixing affected contracts, or record the exclusion.
