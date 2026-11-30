@@ -11,13 +11,16 @@ Ticket path: `$@`
 Accept one local ticket path. Ask for the path if it is missing or ambiguous.
 Check for `Type: grilling`. Stop if the type differs.
 
-Read the map Notes and `docs/agents/issue-tracker.md`. Use the map Notes to
-identify other skills. Continue through the steps without a stop for approval.
+Read the map's Notes section and `docs/agents/issue-tracker.md`. Use the Notes
+section to identify other skills. Continue through the draft checks before you
+ask for approval.
 
 Obey these gates:
 
 - Do not claim or resolve the ticket. Do not start grilling.
 - Ask for approval before you change the ticket, a related ticket, or the map.
+- Apply only the changes that the user approves. Approval to record a scope
+  decision does not give approval to resolve the ticket.
 
 ## 1. Check the current code
 
@@ -74,9 +77,10 @@ Use this check workflow for each draft:
 1. Run `~/.agents/skills/ste/scripts/check_ste.py check <file>` with
    `--domain-verbs grill,grilling`.
 2. Correct each error.
-3. Compare the current and proposed ticket text with
+3. Compare each draft with its source text with
    `check_ste.py check --compare <before> <after>`. Explain each intentional
-   change to a protected fact.
+   change to a protected fact. For new research notes, check the facts against
+   their cited sources.
 4. Report the manual check results for R4, R7, R9, and R14.
 
 Present the result in this order:

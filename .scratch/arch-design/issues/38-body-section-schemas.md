@@ -10,61 +10,110 @@ this ticket. They do not block it. See "Order against open tickets".
 
 ## Question
 
-[The schema typing decision](./20-schema-note-typing-and-validation.md) limits checks to frontmatter. Decide whether to keep that limit.
+[The schema typing decision](./20-schema-note-typing-and-validation.md) limits
+checks to frontmatter. Decide whether to keep that limit.
+
+The options below record the questions at the start of the review.
+See [Approved outline scope](#approved-outline-scope) for the scope decision.
 
 ### Scope
 
 1. Choose one scope:
-   - Keep frontmatter-only checks. Keep `sections` an unknown-key error. Keep the field-key locator. Stop after this decision.
-   - Specify interfaces for future body checks. Record the grammar in **Not yet specified**. Do not add a check.
-   - Specify the interfaces and the grammar. Compare heading rules with rules for sections, blocks, and token budgets.
+   - Keep frontmatter-only checks. Keep `sections` an unknown-key error. Keep
+     the field-key locator. Stop after this decision.
+   - Specify interfaces for future body checks. Record the grammar in
+     **Not yet specified**. Do not add a check.
+   - Specify the interfaces and the grammar. Compare heading rules with rules
+     for sections, blocks, and token budgets.
 
 Record agent use as design pressure only. Do not specify agent workflows.
 
 ### Interfaces
 
-2. Choose inputs for each check. Compare the stored `headings` facet with facts from a fresh parse. Use the same source revision for heading facts, section extents, and text slices. Check open buffers without reading the store.
-3. Name the fields in the heading input type. Keep the checker pure and span-free. Keep `schema` independent of `note`. Leave type placement to [Single crate or workspace, and what is the public surface?](./35-crate-topology-and-public-surface.md).
-4. Decide which headings count. Cover headings in quotes and lists. Define the text that the matcher uses. Check empty headings, math, and headings on more than one line. Keep the heading rule for task queries.
+2. Choose inputs for each check. Compare the stored `headings` facet with facts
+   from a fresh parse. Use the same source revision for heading facts, section
+   extents, and text slices. Check open buffers without reading the store.
+3. Name the fields in the heading input type. Keep the checker pure and
+   span-free. Keep `schema` independent of `note`. Leave type placement to
+   [Single crate or workspace, and what is the public surface?](./35-crate-topology-and-public-surface.md).
+4. Decide which headings count. Cover headings in quotes and lists. Define the
+   text that the matcher uses. Check empty headings, math, and headings on more
+   than one line. Keep the heading rule for task queries.
 5. Define the violation locator and the delta key separately.
-   - Give a missing section a locator without a source range. Keep byte ranges in `NoteDoc`. Let adapters attach ranges.
-   - Check duplicate headings, identical violations, section moves, and changes to body text.
-   - Check path and class changes. State which schema snapshot each side of `check_note(before, after)` uses.
-6. Define rule composition across `extends`, multiple classes, `global`, and `$ref`. Keep `[binding]` in the schema file. Keep the check independent of class order. State the result when two rules apply to the same section.
+   - Give a missing section a locator without a source range. Keep byte ranges
+     in `NoteDoc`. Let adapters attach ranges.
+   - Check duplicate headings, identical violations, section moves, and changes
+     to body text.
+   - Check path and class changes. State which schema snapshot each side of
+     `check_note(before, after)` uses.
+6. Define rule composition across `extends`, multiple classes, `global`, and
+   `$ref`. Keep `[binding]` in the schema file. Keep the check independent of
+   class order. State the result when two rules apply to the same section.
 7. Define when the host runs each check.
-   - Cover closed files, open buffers after the debounce interval, and rendered output before a write.
-   - State whether the post-render skip rule changes. Keep schemas out of prompts and template generation.
-   - Keep checks advisory for reads and indexing. Keep `didChange` free of write gates. Do not add a heading query source.
-8. Define stable violation codes and their order. Keep severity in the host. Keep schema errors separate from note violations. Keep exit code 2 for schema errors.
+   - Cover closed files, open buffers after the debounce interval, and rendered
+     output before a write.
+   - State whether the post-render skip rule changes. Keep schemas out of
+     prompts and template generation.
+   - Keep checks advisory for reads and indexing. Keep `didChange` free of write
+     gates. Do not add a heading query source.
+8. Define stable violation codes and their order. Keep severity in the host.
+   Keep schema errors separate from note violations. Keep exit code 2 for schema
+   errors.
 9. Decide whether the check needs a new stored fact.
-   - Compare the cost of reading stored facts with the cost of reading and parsing each closed file. Record measurement limits.
-   - If you add a stored fact, name the facet and the probe case. Apply the format epoch rule.
-   - If you keep the stored facts, show that the extractor fingerprint does not change. Keep schema files out of the fingerprint.
+   - Compare the cost of reading stored facts with the cost of reading and
+     parsing each closed file. Record measurement limits.
+   - If you add a stored fact, name the facet and the probe case. Apply the
+     format epoch rule.
+   - If you keep the stored facts, show that the extractor fingerprint does not
+     change. Keep schema files out of the fingerprint.
 
 ### Grammar
 
 Use this section only if you select a grammar.
 
-10. Define the strict TOML key and shape. Compare flat rules with nested rules. Keep the behavior of schemas without the new key.
+10. Define the strict TOML key and shape. Compare flat rules with nested rules.
+    Keep the behavior of schemas without the new key.
 11. Compare a heading-only grammar with the full grammar.
-    - Define which headings must occur. Define order, depth, patterns, and occurrence bounds.
-    - Test overlapping patterns and optional rules with the same match. If you use a wildcard, define where it is valid.
+    - Define which headings must occur. Define order, depth, patterns, and
+      occurrence bounds.
+    - Test overlapping patterns and optional rules with the same match. If you
+      use a wildcard, define where it is valid.
     - State which rule errors stop schema load.
-12. Decide whether to include blocks and token budgets. If you include them, name the token counter and the source of block ranges. Keep section extents from heading lines and text slices from the source, or name the rules that you replace.
+12. Decide whether to include blocks and token budgets. If you include them,
+    name the token counter and the source of block ranges. Keep section extents
+    from heading lines and text slices from the source, or name the rules that
+    you replace.
 
 ### Evidence
 
-Use the evidence sections below. The stored `Heading` has a level, display text, and start line (`src/note/model.rs`, `src/note/heading.rs`). `Note::tasks` filters `Note::lists`. The `NoteDoc` prototype scan took 29% of parse time [H]. The research has no measurement from a full builder. The claim about `mdschema` stays unconfirmed [S].
+Use the evidence sections below. The stored `Heading` has a level, display text,
+and start line (`src/note/model.rs`, `src/note/heading.rs`). `Note::tasks`
+filters `Note::lists`. The `NoteDoc` prototype scan took 29% of parse time [H].
+The research has no measurement from a full builder.
 
-See the [note document model](./23-note-document-model.md) and the [freshness decision](./25-index-freshness-and-invalidation.md) for the evidence limits. See the [round 4 report](../research/20-prep/round4/report.md) and the [agent-tool research](../research/20-prep/round4/F-agent-and-mcp-vault-tools.md) for the scope of agent use.
+The
+[mdschema tutorial schema](https://github.com/jackchuka/mdschema/blob/main/examples/tutorial.mdschema.yml)
+shows heading patterns, nested rules, and occurrence counts [V]. This example
+does not establish how the matcher handles overlapping rules.
+
+See the [note document model](./23-note-document-model.md) and the
+[freshness decision](./25-index-freshness-and-invalidation.md) for the evidence
+limits. See the [round 4 report](../research/20-prep/round4/report.md) and the
+[agent-tool research](../research/20-prep/round4/F-agent-and-mcp-vault-tools.md)
+for the scope of agent use.
 
 ### Decision record
 
-Use the [decision-record rules](./36-reconcile-decisions-and-audit-coverage.md#decision-records-and-evidence-gates). Keep decision evidence separate from implementation gates. Name the alternatives, the invariant owner, what you can remove, and what stays open. Name the affected tickets and the rules that you replace.
+Use the
+[decision-record rules](./36-reconcile-decisions-and-audit-coverage.md#decision-records-and-evidence-gates).
+Keep decision evidence separate from implementation gates. Name the
+alternatives, the invariant owner, what you can remove, and what stays open.
+Name the affected tickets and the rules that you replace.
 
 ## Scope reading
 
-Tag: [P] proposal.
+Tag: [P] proposal before scope approval. The approved scope replaces this
+recommendation.
 
 The map ends at a redesign specification. It keeps new product features out of
 the destination. Agent workflows around the check are also product features
@@ -83,6 +132,48 @@ Body schemas have an architecture part and a product part.
 [P] Recommend option b. Reason: only the seams cost more to change later, and
 the grammar is additive in a Migratable format (ticket 16). Option a stays valid
 if the owner has no use for body checks.
+
+## Approved outline scope
+
+**Scope:** schemas support an outline check for body sections. The check is
+advisory and matches display names of headings. It supports an occurrence
+minimum, an optional maximum, an optional order list, and optional nesting
+(depth or parent heading). It does not read section contents. Block rules,
+token budgets and regex or wildcard heading patterns stay out. Ticket 39 owns
+schema format versions.
+
+**Facts and matching:**
+
+- The check parses fresh content. The heading facts and diagnostic locations
+  come from the same source revision. The stored heading facet and index format
+  stay unchanged. Measure cold vault checks and warm editor checks.
+- Match headings outside quotes and lists. The fresh parse supplies the
+  container distinction that stored headings lack.
+- Trim the display name. Compare names with case sensitivity. Use the fresh
+  parse to distinguish a math-only heading from an empty heading. Do not match
+  a math-only heading. Treat an empty heading as a candidate with an empty
+  name. Cover Setext, empty, math-only, quote, and list headings in the tests.
+- A rule names a depth level, or a parent heading name, not both. A parent
+  rule binds to the nearest preceding heading with that name. With no such
+  heading before it, the check reports a missing parent at the note level.
+
+**Order and composition:**
+
+- An order rule covers only its named headings. The matcher reads them in
+  document order and ignores unnamed headings between them. Extra headings
+  stay valid unless an order rule names them.
+- Each schema section table has at most one order list.
+  Rule composition across classes stays open.
+- Report a duplicate at the heading line if a heading remains unmatched after
+  order matching and the order list names that heading. An occurrence rule
+  with no maximum does not report a duplicate on count alone.
+
+**Violations:** a missing heading or missing parent reports at the note level,
+without a source range. A duplicate, a wrong order position and a wrong depth
+report at the heading line. Checks stay advisory. A schema without the new
+rules behaves as before (Migratable, ticket 16). Out of scope: checks on
+section contents, tasks or links, block rules, token budgets, and a body delta
+key for the write gate.
 
 ## Inputs from the schema typing decision
 
@@ -117,8 +208,8 @@ a frontmatter key.
 - Round 4 ([report](../research/20-prep/round4/report.md), section 4) says: "If
   body schemas ever arrive, `Violation.field` needs a locator that is not only a
   frontmatter key."
-- Round 4 also says that IWE and mdschema validate body structure. The mdschema
-  claim is [S].
+- Round 4 reports body checks in IWE and mdschema. Round 4 tags the mdschema
+  claim [S]. The example in **Evidence** confirms the documented features [V].
 
 ## Inputs from the compatibility envelope
 
@@ -146,7 +237,8 @@ Answer](./17-grilling-forward-consumers-and-design-pressure.md).
 - General note write-back is not a requirement. A body schema must not need it.
 - The map keeps agent workflows outside the destination (see "Not yet specified"
   in the map). Items such as "required sections in agent-written notes" are
-  design pressure only. The core already supports them through `check_note`.
+  design pressure only. The target `check_note` contract carries the body.
+  It does not apply the outline check to the write gate.
 
 ## Inputs from the config ownership decision
 
@@ -327,8 +419,8 @@ See `research/20-prep/round4/F-agent-and-mcp-vault-tools.md` (section 2.3).
   extension. Do not adopt the seams-only proposal through this review.
 - Record each earlier rule that the selected extension changes. Give ticket 36
   the exact supersession list.
-- If the user selects the seams only, name the remaining body-check decisions.
-  Do not call an unfinished grammar ready for implementation.
+- Name the remaining body-check decisions. Do not call an unfinished grammar
+  ready for implementation.
 - Give tickets 31 and 33 the check input and scheduling requirements. Do not
   wait for a numeric debounce interval to define a logical locator.
 - Give ticket 34 the locator and body-code requirements before it fixes the
@@ -337,8 +429,8 @@ See `research/20-prep/round4/F-agent-and-mcp-vault-tools.md` (section 2.3).
   adapter choose a file-level or nearby source location.
 - Check repeated heading text, duplicate sections, nested headings and headings
   inside quotes or list items. Keep deterministic violation order.
-- Check the delta key when a section moves or its body text changes. Distinguish
-  an existing violation from a new violation.
+- Keep body delta keys out of the outline check.
+  The frontmatter delta rule stays in force.
 - Check class inheritance, several classes and the `global` layer without
   silently applying field precedence to section order.
 - State whether the extension changes ticket 20's post-render skip rule for
