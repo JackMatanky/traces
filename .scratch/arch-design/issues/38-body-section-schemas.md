@@ -1,7 +1,7 @@
 # Should schemas also constrain note body sections, and how?
 
 Type: grilling
-Status: claimed
+Status: resolved
 Assignee: user
 Blocked by: 13, 15, 16, 17, 20, 22, 23, 24, 25, 28
 
@@ -13,7 +13,7 @@ this ticket. They do not block it. See "Order against open tickets".
 What TOML rules and checker interface does the approved advisory heading outline
 need?
 
-Use the [approved outline scope](#approved-outline-scope).
+See the [Answer](#answer) for the approved scope and handoffs.
 Keep the index format, stored heading facet, and frontmatter delta rule
 unchanged. Do not add a body delta key.
 
@@ -94,7 +94,7 @@ Body schemas have an architecture part and a product part.
 the grammar is additive in a Migratable format (ticket 16). Option a stays valid
 if the owner has no use for body checks.
 
-## Approved outline scope
+## Answer
 
 **Scope:** schemas support an outline check for body sections. The check is
 advisory and matches display names of headings. It supports an occurrence
@@ -135,6 +135,32 @@ report at the heading line. Checks stay advisory. A schema without the new
 rules behaves as before (Migratable, ticket 16). Out of scope: checks on
 section contents, tasks or links, block rules, token budgets, and a body delta
 key for the write gate.
+
+### Question dispositions
+
+The schema checker owns the outline rules. The note parser supplies facts from
+one source revision. The adapters attach source ranges. This answer extends
+ticket 20's frontmatter-only check for advisory diagnostics. It does not change
+ticket 20's write gate or ticket 25's extractor fingerprint.
+
+| Question | Disposition |
+| --- | --- |
+| 1. Scope | Decided. Check the outline only. The IWE research shows precedent for ordered sections. The approved scope needs no block facts. |
+| 2. Inputs | Decided. Use a fresh parse for closed files and the current parsed buffer for open files. Do not use the stored heading facet. |
+| 3. Heading input | Decided. Supply eligible headings in document order with display text and level. Keep spans out of the input. Ticket 35 places the type. |
+| 4. Heading selection | Decided. Use the selection and text rules above. Keep the task query heading rule. |
+| 5. Locator and delta | Decided. A violation refers to a heading in the input or to a missing heading or parent with no source range. Ticket 34 defines the envelope. The write gate keeps its frontmatter delta key. |
+| 6. Composition | Deferred. Ticket 37 takes section rule composition across inheritance and classes. Keep ticket 20's binding rules. |
+| 7. Scheduling | Inherited. Keep ticket 28's buffer scheduling and ticket 20's post-render skip rule. Tickets 31 and 33 take the integration. |
+| 8. Codes | Inherited. Ticket 20 keeps schema errors separate from note violations and uses exit code 2 for schema errors. Ticket 34 takes the code names and diagnostic order. The host sets severity. |
+| 9. Stored facts | Decided. Do not add stored facts. Check the unchanged fingerprint and measure cold vault and warm editor costs before cutover. |
+| 10. TOML | Deferred. Ticket 37 takes the exact TOML shape. Keep schemas without outline rules compatible. |
+| 11. Grammar | Decided. Use exact heading names, occurrence bounds, optional order, and optional nesting. Do not support patterns or wildcards. Ticket 37 takes load-time rule errors. |
+| 12. Blocks and budgets | Decided. Exclude rules for blocks and token budgets. |
+
+The parser cases, diagnostic order, fingerprint check, and performance
+measurements are implementation gates. This ticket does not report results for
+those checks.
 
 ## Inputs from the schema typing decision
 
@@ -317,8 +343,8 @@ These tickets are open. Each consumes the Answer of this ticket.
   class hierarchy. A new `sections` key changes all three. Ticket 37 does not
   list this ticket.
 
-Order against open tickets: resolve this ticket before ticket 34, or let ticket
-34 absorb the locator decision. Ticket 34 is not blocked by this ticket today.
+Ticket 34 takes the locator contract in the Answer. Ticket 34 does not list
+this ticket as a blocker.
 
 ## Inputs from the IWE research
 

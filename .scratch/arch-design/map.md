@@ -553,6 +553,12 @@ redesign. It ends at hand-off to specification.
   global config obey ticket 22. `DryRun` uses the writer rule with that
   exception.
 
+- [Should schemas also constrain note body sections, and how?](./issues/38-body-section-schemas.md#answer):
+  Schemas check heading counts, order, and nesting. The check uses facts from
+  a fresh parse of the source revision. It is advisory and changes neither the
+  index format nor the frontmatter write gate. Ticket 37 takes rule composition
+  and the TOML shape. Ticket 34 takes diagnostic codes and the envelope.
+
 ## Not yet specified
 
 - **Schema internals**: graduated to [What schema internals survive now that
