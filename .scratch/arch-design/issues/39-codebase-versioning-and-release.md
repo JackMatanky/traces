@@ -301,7 +301,8 @@ reads all 2,655 non-merge commits in 0.25 s and skips none. Both files sit in
 ### Decisions after the stress test
 
 - Install channel (option A). Install from a Git tag with
-  `cargo install --locked --git <repository> --tag vX.Y.Z traces`. The name
+  `cargo install --locked --git <repository> --tag vX.Y.Z traces-cli`. The CLI
+  package is `traces-cli` and its binary is `traces` (ticket 35). The name
   `traces` belongs to another project on crates.io, so a registry release
   would need a rename.
 - Tag convenience (option A). Add `release:tag` next to `release:check`. It

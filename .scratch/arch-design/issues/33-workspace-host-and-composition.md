@@ -182,7 +182,8 @@ module.
 - Exit code for violations (option A). Keep the frozen codes 0, 1, 2, and 130.
   Schema errors exit 2, as ticket 34 allocates. Violations exit 1. A JSON report
   names the violation kind. No Frozen item changes.
-- Watcher dependency (option A). Add `notify` 9.0.0 behind the host feature. Its
+- Watcher dependency (option A). Add `notify` 9.0.0 in the first host crate,
+  behind a `ChangeSource` port in core (ticket 35). Its
   licence is CC0-1.0, which `deny.toml` allows, and it needs Rust 1.91. If the
   watcher fails, the host polls on demand.
 - Store handle (option A). Open for each persist, then drop. A persist costs
@@ -248,8 +249,9 @@ module.
   them. Add no user config key until a measurement shows a need.
 - `HostRuntime` takes a `Clock` port and a file-system port. Tickets 26 and 27
   already use a simulated host.
-- The host layer and its crates sit behind a feature. The CLI-only binary keeps
-  its small size. Ticket 35 decides the crate cut.
+- `HostRuntime` sits in core and takes a `ChangeSource` port. The watcher
+  adapter sits in the first host crate (ticket 35). The CLI-only binary keeps
+  its small size.
 - The runtime keys workspaces by `CanonicalRoot`. The first release runs one
   root. Ticket 21 defers the registry.
 

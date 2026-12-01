@@ -591,6 +591,14 @@ redesign. It ends at hand-off to specification.
   usage error and a broken schema. Codes are dotted, and `traces check` gains
   `--format json`. Tickets 33, 35, 36, and 37 take the handoffs.
 
+- [Single crate or workspace, and what is the public surface?](./issues/35-crate-topology-and-public-surface.md#answer):
+  A workspace of three crates: `traces-core`, `traces-cli`, and
+  `traces-test-support`. The CLI package builds the binary `traces`. The
+  test-support crate is a leaf. One `internals` feature gives benches and fuzz
+  targets a capped surface. `unreachable_pub` and two small snapshots replace
+  the 8,602 baseline lines. A `ChangeSource` port keeps the watcher out of core.
+  Tickets 25, 33, 36, 37, and 39 take the handoffs.
+
 ## Not yet specified
 
 - **Schema internals**: graduated to [What schema internals survive now that

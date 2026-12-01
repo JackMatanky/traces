@@ -1,7 +1,7 @@
 # Single crate or workspace, and what is the public surface?
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 8, 12, 16, 22, 33, 34
 
 ## Question
@@ -10,15 +10,15 @@ Decide the crate topology and the visibility story. Make one decision for each
 bullet below:
 
 - Choose between one crate and a workspace split along the 10-tier DAG.
-- For one crate, decide what replaces the `traces::testing` 46-identifier
+- For one crate, decide what replaces the `traces::testing` 47-identifier
   backdoor (45 at charting).
-- For one crate, decide what replaces the frozen 1,550-line visibility baseline
+- For one crate, decide what replaces the frozen 1,587-line visibility baseline
   (1,528 at charting). `207cc3fb` edited the baselines.
 - For the workspace split, decide which seams are crate-worthy. Judge each seam
   by dependency isolation / API stability / second consumer, not by size.
 - Decide the re-homing of the root-level modules
   (task/field/tag/file_tracker/dirs/env_vars/delimiter/file_class_expander).
-- Decide the handling of the 662 lines of test fixtures in `lib.rs`.
+- Decide the handling of the 686 lines of test fixtures in `lib.rs`.
 - Decide the bench/integration/e2e access story.
 - Decide the module-per-domain layout and the dependency direction rules.
 - Decide the dependency set pruning that follows from earlier decisions
@@ -169,3 +169,270 @@ See [ticket 28](./28-live-buffer-and-persisted-index-consistency.md),
 - Enforce path order through types, not a `Path::cmp` Clippy entry.
 - Choose a durable home for overlay, grouping and path benchmarks.
 - Name the EPIPE writer contract once with ticket 33.
+
+## Answer
+
+**Scope:** a workspace of three crates in a flat `crates/` directory. They are
+`traces-core`, `traces-cli`, and `traces-test-support`. The package `traces-cli`
+builds the binary `traces`. The test-support crate is a leaf and imports no
+Traces crate. Core hides its internals behind one `internals` feature. The user
+approved option A for all five choices in "Decisions after the stress test".
+
+**Evidence:** a prototype split of a copy of the repository compiled the CLI
+against core after one mechanical change. A CLI edit rebuilt in 0.7 s in dev
+and 31.9 s in release, and the release binary kept its size. Probes covered
+feature unification, workspace lints, a test crate that depends on core, and
+`cargo install` from a tag. The notes `.scratch/research/35-prep/notes.md` and
+the proposal `.scratch/research/35-prep/proposed-answer.md` hold the 19 stress
+test findings, the conventions table, and the measurements. They are research
+files, not repository code.
+
+### Decisions after the stress test
+
+- Topology (option A). Three crates: `traces-core`, `traces-cli`, and
+  `traces-test-support`. The LSP and MCP crates are named slots. Nobody creates
+  them until those consumers start.
+- Surface for benches and fuzz targets (option A). One feature `internals` in
+  core exposes a hidden module with a listed set of items. A snapshot caps the
+  list, and each item names its consumer. It replaces `testing` and `fuzzing`.
+- Visibility baselines (option A). Delete `pub-tokens.txt` and the test-utils
+  snapshot. Deny `unreachable_pub` in core. Keep one `cargo public-api` snapshot
+  for core and one for `internals`.
+- Watcher placement (option A). `HostRuntime` lives in core and takes a
+  `ChangeSource` port. The `notify` adapter lives in the first long-lived host
+  crate. Core has no `runtime` feature. This changes the wording of ticket 33.
+- Dependency actions (option A). Apply the dependency table. Keep `speedate`
+  until the benchmark of ticket 30. Accept `icu_collator` with a size gate.
+
+### Corrections to resolved text
+
+The question gave 46 names, 1,550 lines, and 662 lines of fixtures. The code
+has 47 names, 1,587 lines, and 686 lines. The `check:boundaries` task that
+ticket 25 names never existed. Ticket 39 names the package `traces` in its
+install line, and the package is now `traces-cli`. Ticket 33 puts `notify`
+behind a feature, and it now sits behind a port. Each of these tickets has a
+one-line fix.
+
+### Answers to the question
+
+| Bullet | Answer |
+| --- | --- |
+| Crate or workspace | A workspace of three crates in a flat `crates/` directory (D1). |
+| Replace `traces::testing` | Fixture writers move to `traces-test-support`. Internals move to the `internals` feature (D2). |
+| Replace the visibility baseline | See D3. The Cargo graph and `unreachable_pub` enforce the rest. |
+| Crate-worthy seams | The CLI and the test-support crate pass. See "Seam judgment". |
+| Root-level modules | See "Module homes". |
+| Fixtures in `lib.rs` | `src/lib.rs` drops to a module list, docs, and a short `pub use` list. File writers leave for test-support. Service helpers move to `src/test_support.rs` under `cfg(test)`. |
+| Bench, integration, e2e access | See "Test and bench access". |
+| Layout and direction rules | See "Layout" and "Direction rules". |
+| Dependency pruning | See "Dependency set". |
+
+### Layout
+
+```text
+Cargo.toml                    virtual workspace, one version key
+crates/traces-core/           library, build.rs, tests/, benches/
+crates/traces-cli/            package traces-cli, binary traces, e2e + BDD tests
+crates/traces-test-support/   leaf fixture writers, publish = false
+fuzz/                         separate workspace, uses core + internals
+```
+
+- **One version key.** `[workspace.package] version` holds the version. Each
+  member sets `version.workspace = true`. Ticket 39 needs one key, and this
+  keeps it. The script `release_check.sh` reads that key.
+- **Shared tables.** `[workspace.dependencies]` pins each external crate once.
+  `[workspace.lints]` holds the lint table once. Members set `lints.workspace =
+  true`. `[workspace.package]` also sets `publish = false` and `rust-version`.
+- **Names.** The CLI package is `traces-cli`, and its `[[bin]]` table sets the
+  binary name `traces`. Names for the future crates are `traces-lsp` and
+  `traces-mcp`.
+- **Docs.** The README and the LICENSE file sit at the repository root. Ticket
+  39 needs both.
+
+### Module homes in `traces-core`
+
+| Module | Role | Notes |
+| --- | --- | --- |
+| `position`, `lexer`, `delimiter`, `hash` | Foundation | Stay as they are. |
+| `diag` | Foundation | New. Ticket 34 envelope, `DisplayLabel`, and the name suggester from `strsim`. |
+| `link` | Foundation | New. The root `Link` of ticket 23. `NoteLink` stays in `note`. |
+| `temporal`, `tag`, `task` | Vocabulary | Stay as they are. |
+| `field` | Vocabulary | Holds the runtime `FieldValue` (ticket 18), the relation module of ticket 19, and the YAML helper from `yaml.rs`. |
+| `path` | Vocabulary and I/O | Holds `RelativePath`, `ProjectRoot`, the walker from `dirtree`, and the ignore rule from `env_vars`. |
+| `note`, `schema`, `query` | Engines | `note` keeps `NoteLink` and `NoteDoc`. |
+| `output` | Engine | New. Markdown grid renderer from `query/format.rs`. Core owns it, because the template engine renders query results. |
+| `index` | Engine | Keeps the store port and the redb adapter. |
+| `template` | Engine | Adapter layer of ticket 31. |
+| `config` | Adapter | Holds `file_tracker` as a private child. Holds the path conventions of `dirs`. |
+| `host` | Composition | `WorkspaceHost`. `HostRuntime` takes a `ChangeSource` port (D4). |
+| `dialog` | Port | The trait and `PresetDialogProvider`. The terminal provider moves to the CLI. |
+
+- **Deleted.** `file_class_expander` goes, as ticket 20 says. `strsim` and
+  `yaml` fold into other modules. The `LazyLock` globals in `dirs` and
+  `env_vars` go, as ticket 22 says.
+- **Moves to the CLI.** The CLI crate gets argument parsing, `TerminalDialog`,
+  `StdoutWriter`, the cwd adapter, the environment reader, and `miette`
+  rendering. Ticket 33 owns the use cases that leave the CLI.
+- **The EPIPE writer.** `StdoutWriter` lives in the CLI crate. The output module
+  in core writes to any `io::Write` and returns the I/O error. Ticket 29 and
+  ticket 33 asked for one name, and this is it.
+
+### Direction rules
+
+1. Foundation modules import nothing above them.
+2. Vocabulary modules import only foundation modules.
+3. The engines `note`, `schema`, and `query` do not import each other. Plain
+   data passes between them, as ticket 20 says.
+4. `index` imports `note`, `path`, and vocabulary. It does not import `config`
+   or `query`.
+5. `template` may import engines. No engine imports `template`.
+6. No domain module imports `config`. The `host` module projects `Config` into
+   parser input, `IndexPolicy`, and template settings.
+7. Only the `host` and `dialog` modules and the `path` I/O types touch the
+   operating system. The ambient-free lint covers the rest.
+8. The CLI imports only the public API of core.
+9. `traces-test-support` imports no Traces crate.
+
+Today three real edges break rules 4 and 6. They are `note` to `config`, `index`
+to `config`, and `template` to `config`. Ticket 22 removes the first two. The
+`host` projection removes the third [P].
+
+### Seam judgment
+
+| Seam | Isolation | Stability | Second consumer | Verdict |
+| --- | --- | --- | --- | --- |
+| CLI | `clap`, `clap_complete`, `inquire`, `miette` | The host API | LSP and MCP use core without them | Crate now |
+| Test support | None | No Traces dependency | Core tests, CLI tests, benches | Crate now |
+| Watcher | `notify` | A port in core | LSP and MCP | Port now. Adapter in the host crate. |
+| LSP and MCP | `lsp-server` and MCP types | New | Themselves | Create at start |
+| Index | `redb`, `postcard` | Port | Tests and benches | Defer |
+| Template | `minijinja` | Adapter | MCP create tools, maybe | Defer |
+| Temporal | `jiff`, `winnow`, `speedate` | Stable | All engines | Defer |
+| Pure and engine halves | None | None | None found | Reject |
+
+Triggers for a deferred split:
+
+- **Index crate.** A second store adapter exists, or the `internals` list
+  exceeds its cap.
+- **Template crate.** A consumer needs core without `minijinja`.
+- **Runtime crate.** Two long-lived hosts need different runtimes.
+- **Any crate.** A measured build cost that a split removes.
+
+### Public surface rule
+
+The first public API of core is what the CLI needs. The CLI today imports 34
+names through `use crate::`, and 31 are not public at the crate root [V]. The
+host API of ticket 33 should replace most of them [P]. Each `pub` item names a
+consumer in its doc comment. A test checks that the doc line exists. Ticket 36
+lists the item budget after ticket 33 sets the host API.
+
+Visibility of earlier tickets:
+
+- `Link` is public only if the CLI needs it. `NoteLink` and `NoteDoc` stay
+  `pub(crate)` until the LSP starts.
+- The store port and `WorkspaceIndex` stay `pub(crate)`. No engine type crosses
+  the port.
+- `RelativePath` and `ProjectRoot` are public. The CLI needs them.
+  `derive(base, current_buffers)` stays `pub(crate)` in `host`.
+- Output rows and `GroupedQuerySet` are public through `output` and `query` only
+  for the CLI use. The row type has an iterator interface.
+- The relation module of ticket 19 is `pub(crate)`.
+
+### Test and bench access
+
+- **Unit tests.** They stay in the source files. They use `traces-test-support`
+  as a dev-dependency for file writers. A `cfg(test)` module
+  `src/test_support.rs` keeps the helpers that need core types.
+- **Integration tests.** `tests/integration` moves to
+  `crates/traces-core/tests`. It uses `traces-test-support` and the public host
+  API. One `tests/main.rs` binary limits link time, as IWE does.
+- **E2E and BDD tests.** `tests/e2e`, `tests/features`, and `tests/support` move
+  to `crates/traces-cli/tests`. They need the CLI binary.
+- **Benches.** Macro benches move to `crates/traces-core/benches`. They use the
+  host API. Four micro-benches use `internals`. They are `hash`, `index_codec`,
+  `index_inlinks`, and `index_store`.
+- **Bench helpers.** The file writers in `benches/common` merge into
+  `traces-test-support` as a synthetic vault generator.
+- **Fuzz.** `fuzz/` stays a separate workspace. It depends on core with the
+  `internals` feature.
+- **Overlay, grouping, and path benches.** Ticket 29 asks for a durable home.
+  They are macro benches on the host API, plus `internals` hooks if a micro
+  bench needs one.
+- **Test commands.** Run `cargo test -p traces-cli` for the CLI. A
+  `--workspace` run can enable extra features (S12).
+
+### Baseline replacement
+
+- Delete `tests/baselines/pub-tokens.txt` and
+  `tests/baselines/public-api-test-utils.txt`.
+- Keep one `public-api-core.txt` from `cargo public-api -p traces-core` with
+  default features. Add `internals-surface.txt` for the `internals` module.
+- Set `unreachable_pub` to deny in core.
+- Keep the glob re-export check in `check:visibility`.
+- Replace the compile-fail probes in `lib.rs` with a short test. A crate
+  boundary makes most of them trivial.
+- Add a `check:boundaries` task. It confines `pulldown-cmark` to the note
+  parser, and `redb` and `postcard` to `index`. A crate boundary does not
+  enforce these inside core.
+- Add a `check:features` task. It fails if the CLI enables `internals`.
+
+### Dependency set
+
+| Dependency | Action | Reason |
+| --- | --- | --- |
+| `clap`, `clap_complete`, `inquire`, `miette` | CLI crate only | Core needs none after ticket 34. [V] |
+| `speedate` | Keep until the benchmark of ticket 30 | One call site. It adds 7 unique crates and under 16 KiB. [V] |
+| `winnow` | Keep | Ticket 30 decided. Add it to the extractor fingerprint. |
+| `indextree` | Keep | Ticket 24 decided. One use, in `index/trie.rs`. |
+| `noyalib` | Keep, one owner | Only `field::yaml` calls it. Ticket 18 fixes the roles. |
+| `syn` | Keep as a dev-dependency | One scan test remains (ticket 22). |
+| `bit-vec` | Keep for now | One use in `schema/graph.rs`. Ticket 37 may remove it. |
+| `icu_collator` | Add in core with a size gate | Ticket 19 chose it. The probe shows +1.17 MB. |
+| `notify` | Add in the first host crate | Ticket 33 chose it. It adds 53,440 bytes. [V] |
+| `lsp-server` | Add in the LSP crate | Ticket 33 chose it. |
+| `git-cliff` | Tool only | Ticket 39. |
+
+The `build.rs` of core reads the workspace `Cargo.lock` by walking up from
+`CARGO_MANIFEST_DIR`. It fails the build when it finds no lock file. The
+ambient-free lint covers `build.rs`, so the file carries one `#[expect]` with a
+reason. The extractor fingerprint lists `pulldown-cmark`, `logos`, `noyalib`,
+`jiff`, `speedate`, `winnow`, and `postcard`. `META_VERSION` and
+`META_VERSION_KEY` leave `index/store.rs`, as ticket 25 says. Entries in
+`[workspace.dependencies]` keep `default-features = false` where the code needs
+it (S15).
+
+### Order of the work
+
+1. Move `cli` out. The prototype shows this is mechanical. It proves the public
+   API of core.
+2. Create `traces-test-support`. Move the tests, benches, and fixtures.
+3. Replace the baselines.
+4. Create the LSP crate when the LSP starts, then the MCP crate.
+5. Apply a deferred split when its trigger fires.
+
+### Handoffs
+
+- Ticket 36: add the ADR for the topology. Add a change-table row for each
+  removed `pub` item and each renamed module. Add the mise, hk, CI, and mutation
+  changes listed in S19.
+- Ticket 37: the schema module keeps the data wiring rule. `bit-vec` stays or
+  goes with the class graph.
+- Ticket 33: the host API sets the public API budget. The watcher is a port.
+  The wording "behind a feature" changes (D4).
+- Ticket 25: the `build.rs` walk-up replaces the root-lock question.
+- Ticket 39: one `[workspace.package] version` key. The install line names
+  `traces-cli`, and the binary stays `traces`. The script `release_check.sh`
+  reads the workspace key.
+
+### Implementation gates
+
+Run each gate before cutover. Do not claim that an unrun gate passes.
+
+- Measure the marginal binary size of `icu_collator` inside Traces.
+- Run `cargo public-api -p traces-core` and compare it with the budget.
+- Confirm that `cargo install --locked --git ... traces-cli` works on the real
+  workspace.
+- Confirm that the CLI crate does not enable `internals`.
+- Measure the CLI import list after ticket 33 lands.
+- Update the mise tasks, `hk.pkl`, CI workflows, coverage, mutation, and fuzz
+  paths.
