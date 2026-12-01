@@ -1,7 +1,7 @@
 # What is the template engine boundary with query, schema, temporal, and the host?
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 7, 16, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 32
 
 ## Question
@@ -118,6 +118,133 @@ envelope.
 This ticket graduates these fog items: template micro-optimisations (AST cache,
 regex caches). The map fog item "Template internals" also names lazy schema
 load. This ticket graduates that part too.
+
+## Answer
+
+**Scope:** the template engine is an adapter layer. It owns `minijinja`
+registration, typed value wrappers, and error conversion. It owns no query,
+date, index, or dialog logic. The user approved option A for both choices
+that a probe raised (see "Decisions after the stress test").
+
+**Render inputs:** one `RenderInputs` record carries every per-render
+dependency into a render. It holds the temporal frame, the generation source,
+the dialog provider, the entropy source, the regex cache, the write slot, and
+the error sink. The record is `Send + Sync`. Each render builds a fresh
+`Environment` and registers every function with a handle to the record. A
+probe measured this at about 19 us for 60 functions. The schema service, the
+template loader, and the settings stay outside the record as shared handles.
+
+**Wrapper contract:** `Date`, `DateTime`, `Duration`, and `Link` become
+`Object` wrappers. Each wrapper must do five things:
+
+- `render` prints the text that `field_value` prints today.
+- `is_true` returns true. A null field stays none.
+- `custom_cmp` compares two wrappers of one type through ticket 19's relation
+  module.
+- A serializer bridge writes the typed form for `to_yaml`.
+- Every filter and test that takes `&str` takes `Value` and unwraps a wrapper.
+
+**Mixed comparison rule:** `minijinja` has no operator hook. A comparison of a
+wrapper with a string, or of two wrapper types, is false. It is not an error.
+A template builds a typed literal with `parse_date`, `parse_datetime`, or
+`parse_duration`. `date.today()` and `date.now()` with no format return typed
+values. Do not name a constructor `date`, because `date` is a global namespace.
+
+**Fail-closed errors:** a wrapper stores the typed error of the lazy set. It
+re-raises the error at every terminal that returns a result. For `is_true`,
+`len`, and `render`, the wrapper records the error in the error sink. The
+render checks the sink at the end. A non-empty sink fails the render with the
+first typed cause, even when the template hid the error.
+
+**Writer sequence:** `TemplateService::render` returns the content and a
+planned target. A planning step resolves the final path and runs the collision
+prompt once. The advisory check of ticket 20, the preview, `DryRun`, and
+`write` all read that plan. `write` opens the file with create-new.
+
+### Decisions after the stress test
+
+- Mixed comparison (option A). Keep typed wrappers. The hole is silent, and
+  the specification states the rule in one change-table row.
+- Raw path tests (option A). Three raw tests keep the frozen capability whole.
+  They are `external_path_exists`, `external_file_path`, and
+  `external_dir_path`. The confined `path_exists`, `is_file_path`, and
+  `is_dir_path` stay.
+
+### Question dispositions
+
+| Question | Disposition |
+| --- | --- |
+| 1. Typed objects | Decided. Use the wrapper contract above. Keep-as-is fails because strings lose type and cannot give ticket 29's lossless key. Removable code: the `to_string()` arms of `field_value`. |
+| 2. Operators | Decided. `==`, `<`, `sort`, `unique`, and `in` use the relation module for two wrappers of one type. A mixed pair is false. Removable code: `custom_cmp` and `cmp_document_order` in `query.rs`. |
+| 3. `to_yaml` | Decided. A `to_serializable` walk maps each wrapper to its stored form. A date writes as an ISO date, a datetime as RFC 3339 with its offset, a duration as its `Display` text, and a link as its source text. |
+| 4. Bridge wrapper | Decided. The bridge is a newtype adapter that satisfies the orphan rule. All behavior stays in ticket 29's lazy set. |
+| 5. Error channel | Decided. Re-raise at result terminals and use the error sink for `is_true`, `len`, and `render`. `Value::from(Error)` alone fails. |
+| 6. Group key | Decided. A group exposes `key`, `rows`, `len`, `row_count`, and `entry_count`. Temporal and link keys are wrappers. String and number keys stay plain. |
+| 7. `take_groups(n)` | Decided. Do not add it. Nothing uses it. Ticket 29 adds it only if a template needs it. |
+| 8. Immutable source | Decided. Build a new source through the typed builder. Removable code: `set_class_depth`. |
+| 9. Carrier | Decided. Use `RenderInputs` and one `Environment` per render. Keep-as-is has three carriers: the typed cache, the schema cache, and a string key. |
+| 10. Schema reach | Decided. The composition root builds the schema service once. Each render copies the `Arc`. Ticket 37 decides the internals. |
+| 11. `write_to` slot | Decided. Use a `Mutex<Option<PathBuf>>` in `RenderInputs`. Removable code: `WRITE_TO_KEY`, `set_temp`, and `get_temp`. |
+| 12. Schema loading | Decided. Load eagerly once per service. A render never loads schemas. A measurement on a real vault is an implementation gate. Lazy loading needs a new decision. |
+| 13. Index path | Decided. The engine takes a generation source. A host supplies ticket 28's pinned generation. A cold render supplies a once-only lazy source. Ticket 33 builds it. Removable code: `IndexerService::from` in `engine.rs`. |
+| 14. Index cache | Decided. No cross-render cache. The lazy source holds one generation for one render, as ticket 28 requires. |
+| 15. Config input | Decided. Pass `TemplateSettings` with the root, class field, schema directory, and output directory. The composition root also passes `IndexPolicy`. Remove the `&Config` borrow. |
+| 16. Entropy | Decided. `uuid()` reads an `EntropySource` from `RenderInputs`. A probe found no other ambient read in `src/template`. Tests use a seed. |
+| 17. Error locations | Decided. Each callback wraps its typed error as the source of a `minijinja` error. A callback sets a line only when it knows one. `classify` keeps walking the source chain. |
+| 18. Render and write split | Decided. Both methods are public at the outward boundary. The app layer runs ticket 20's check between them. Ticket 35 sets the visibility. |
+| 19. Final path | Decided. Plan the final path once, after the collision prompt. The check, preview, `DryRun`, and `write` read that plan. |
+| 20. Inspection spelling | Decided. The three confined tests stay. The three `external_*` tests take raw paths. Ticket 16 treats spelling as Migratable, so add a change-table row. |
+| 21. Absolute-only raw tests | Decided. This confirms ticket 32's proposal. A relative argument raises a typed error that names the confined test. |
+| 22. Dialog contract | Decided. The engine takes a provider and never detects a terminal. The adapter picks the mode. The rule covers `select`, `text`, and `confirm`. A missing authored default returns a typed prompt error. Ticket 33 decides the threading. |
+| 23. Duplication | Decided. `engine/*` keeps wrappers, registration, and error conversion. The Moment translator stays in `src/template/` as ticket 30 decides. |
+| 24. AST cache | Decided. Do not add one. A per-render `Environment` cannot share compiled templates, and compile adds about 1.4 us. A loader compiles an included template once per render. |
+| 25. Regex cache | Decided. Keep a render-scoped cache of 64 entries keyed by pattern and flags. Set a size limit on each pattern. `Regex::new` costs about 75 us, so 10,000 rows cost about 0.75 s without it. |
+
+### Supersedes and owners
+
+- The change supersedes ADR-0003's non-TTY fallback. A new ADR records it.
+  Ticket 21 already decided the rule.
+- The answer rejects the "Invalid date" fallback in
+  `.scratch/temporal-core/design-nl-dates.md`.
+- The `template` module owns the wrappers, the error sink, and the re-raise
+  rule. The `query` module owns the typed error and the lazy set. The
+  `temporal` module owns the value semantics. The composition root owns the
+  generation source and the settings.
+
+### Handoffs
+
+- Ticket 33 builds the generation source and the dialog provider. It also
+  supplies the temporal frame and the entropy source. It runs the sequence
+  render, plan, check, and write.
+- Ticket 34 receives the typed cause chain, the clause identities, the atom
+  spans, and the error sink. The `include` message hides the cause, so a test
+  must show that `classify` still finds it.
+- Ticket 35 receives these requirements: a newtype adapter that compiles under
+  any crate cut, a public `render` and `write`, and a `Send + Sync`
+  `RenderInputs`.
+- Ticket 37 receives the schema `Arc` handle. It owns the internals.
+- Ticket 36 receives the change rows from this answer and from the section
+  "Template-visible changes that resolved tickets already decide". It also
+  receives the stale survey claim `survey/template.md` H3.
+- Ticket 38's body check runs in the app layer between `render` and `write`.
+  The engine hosts no body check.
+
+### Implementation gates
+
+Run these before cutover. Do not claim that an unrun gate passes.
+
+- Show that the `RenderInputs` handle works inside `include` and isolated
+  `import`.
+- Test `if`, `length`, print, `for`, `include`, and `import` on a failed lazy
+  set.
+- Test every `to_yaml` form with a round trip, inside a list and a map.
+- Test each date filter with a wrapper and with a string.
+- Test two parallel renders with different frames and generations.
+- Test one collision prompt for a preview followed by a write.
+- Keep `render_to_file/list` within the noise band of 22.8 ms at 50 notes.
+- Measure schema load cost on a real vault.
+- Raise the exit-code conflict: ticket 16 freezes codes 0, 1, 2, and 130, and
+  ticket 20 wants a code for violations. Tickets 33 and 34 own it.
 
 ## Dependencies on open tickets
 

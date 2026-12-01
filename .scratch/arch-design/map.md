@@ -559,6 +559,15 @@ redesign. It ends at hand-off to specification.
   index format nor the frontmatter write gate. Ticket 37 takes rule composition
   and the TOML shape. Ticket 34 takes diagnostic codes and the envelope.
 
+- [What is the template engine boundary with query, schema, temporal, and the host?](./issues/31-template-engine-boundary.md#answer):
+  The engine is an adapter layer. Typed wrappers carry dates, durations, and
+  links. One `RenderInputs` record and one `Environment` for each render carry
+  every dependency. A wrapper that cannot return an error records it in an
+  error sink, so the render fails closed. A comparison of a wrapper with a
+  string is false, and a change-table row states the rule. The render, plan,
+  check, write sequence uses one resolved path. Tickets 33, 34, 35, 36, and 37
+  take the handoffs.
+
 ## Not yet specified
 
 - **Schema internals**: graduated to [What schema internals survive now that

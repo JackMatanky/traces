@@ -267,3 +267,40 @@ Questions 1, 2, 3, 5, 6, 23, 24, and 25 appear in sections 3 and 8.
 - Q12 needs a schema-load measurement.
 - Q9 needs a prototype that shows whether a typed render-input record works
   with includes and imports. No one built it.
+
+## 10. Stress test of the proposed answer
+
+The numbers come from a throwaway probe with `minijinja` 3.0.1. I deleted the
+probe after the run. Each test used a typed `Object` wrapper with a `render`
+method and a `custom_cmp` method. [V]
+
+### Operators and filters on a wrapper
+
+- `wrapper == "text"` and `"text" == wrapper` both give false. No error.
+- `wrapper < "text"` gives false. A wrapper of one type against a wrapper of
+  another type also gives false. `custom_cmp` runs only for two wrappers of
+  one type. `minijinja` has no hook to change an operator.
+- `{% if wrapper %}` gives false unless the type overrides `is_true`.
+- `wrapper | length` gives 0 with no error.
+- A filter that takes `&str` fails with "value is not a string". The `date_*`
+  filters, `weekday`, `timestamp`, and the `is_*` date tests all take `&str`.
+- `upper`, `string`, `~`, and `default` work through `render`.
+- `sort`, `unique`, and `in` work for two wrappers of one type.
+- `noyalib::to_string` writes `{}` for a wrapper, and `- {}` inside a list.
+  The `to_yaml` filter would lose every typed value silently.
+
+### Lazy errors
+
+- `{{ poison() }}` prints the marker `<invalid value: ...>`. No error.
+- `{% if poison() %}` takes the false branch. No error.
+- `poison() | length` and `{% for %}` over it fail, with a generic message
+  that does not name the cause.
+
+### Cost
+
+- Building an `Environment` with 60 functions and debug mode costs about
+  19 us.
+- An `include` inside a 1,000-pass loop calls the loader once. One render
+  with 1,000 includes takes about 0.45 ms.
+- `DurationValue` displays through a `jiff` printer, not as ISO 8601.
+  `date.now()` and the other generators return formatted strings.
