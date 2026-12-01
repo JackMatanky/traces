@@ -180,7 +180,7 @@ module.
 ### Decisions after the stress test
 
 - Exit code for violations (option A). Keep the frozen codes 0, 1, 2, and 130.
-  Schema errors exit 2, as ticket 20 says. Violations exit 1. A JSON report
+  Schema errors exit 2, as ticket 34 allocates. Violations exit 1. A JSON report
   names the violation kind. No Frozen item changes.
 - Watcher dependency (option A). Add `notify` 9.0.0 behind the host feature. Its
   licence is CC0-1.0, which `deny.toml` allows, and it needs Rust 1.91. If the

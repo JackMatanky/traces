@@ -584,6 +584,13 @@ redesign. It ends at hand-off to specification.
   without history. `git-cliff` writes the release notes. The install line uses
   a Git tag with `--locked`. Tickets 25, 35, and 36 take the handoffs.
 
+- [Who owns diagnostics, and what do library errors carry?](./issues/34-error-and-diagnostic-architecture.md#answer):
+  Libraries own diagnostics in one presentation-free envelope. A `Diagnose`
+  trait on each error enum returns it. `DiagnosticSpan` embeds `ByteSpan` from
+  `position`. The CLI keeps `miette`, stderr layout, and exit. Exit 2 covers a
+  usage error and a broken schema. Codes are dotted, and `traces check` gains
+  `--format json`. Tickets 33, 35, 36, and 37 take the handoffs.
+
 ## Not yet specified
 
 - **Schema internals**: graduated to [What schema internals survive now that

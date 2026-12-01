@@ -152,7 +152,7 @@ ticket 20's write gate or ticket 25's extractor fingerprint.
 | 5. Locator and delta | Decided. A violation refers to a heading in the input or to a missing heading or parent with no source range. Ticket 34 defines the envelope. The write gate keeps its frontmatter delta key. |
 | 6. Composition | Deferred. Ticket 37 takes section rule composition across inheritance and classes. Keep ticket 20's binding rules. |
 | 7. Scheduling | Inherited. Keep ticket 28's buffer scheduling and ticket 20's post-render skip rule. Tickets 31 and 33 take the integration. |
-| 8. Codes | Inherited. Ticket 20 keeps schema errors separate from note violations and uses exit code 2 for schema errors. Ticket 34 takes the code names and diagnostic order. The host sets severity. |
+| 8. Codes | Inherited. Ticket 20 keeps schema errors separate from note violations. Ticket 34 allocates exit code 2 for them and takes the code names and diagnostic order. The host sets severity. |
 | 9. Stored facts | Decided. Do not add stored facts. Check the unchanged fingerprint and measure cold vault and warm editor costs before cutover. |
 | 10. TOML | Deferred. Ticket 37 takes the exact TOML shape. Keep schemas without outline rules compatible. |
 | 11. Grammar | Decided. Use exact heading names, occurrence bounds, optional order, and optional nesting. Do not support patterns or wildcards. Ticket 37 takes load-time rule errors. |

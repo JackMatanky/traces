@@ -1,7 +1,7 @@
 # Who owns diagnostics, and what do library errors carry?
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 8, 12, 13, 20, 28, 29, 31, 32
 
 ## Question
@@ -134,3 +134,138 @@ See [ticket 28](./28-live-buffer-and-persisted-index-consistency.md), [ticket
   totals are a shortcut only when they prove that scoped result.
 - Keep labels safe for terminals without removing ordinary RTL letters. Visible
   escapes for controls do not make display labels typed serialization.
+
+## Answer
+
+**Scope:** libraries own the meaning of a diagnostic. Hosts own how it looks.
+One presentation-free `Diagnostic` envelope holds the code, severity, message,
+help, locators, related items, and a stable key. Each library error enum
+implements one trait, `Diagnose`, beside its definition. The CLI, the LSP, and
+MCP render the same envelope. The user approved option A for all four choices
+in "Decisions after the stress test".
+
+**Evidence:** the code and resolved tickets support each point. `QueryError`
+already derives `miette::Diagnostic`, so the ADR-0004 rule has a live
+exception. Tests pin exit 2 for every clap rule. `CliError::code` has about 42
+arms and the help match has about 13. `src/position.rs` already owns
+`ByteSpan`, `BytePos`, `SourceLine`, and `LineIndex`. A research proposal with
+the full stress test sits in `.scratch/research/34-prep/proposed-answer.md`.
+
+### Decisions after the stress test
+
+- Exit codes (option A). Keep 0, 1, 2, and 130. Exit 1 means a failure or a
+  note violation at reject severity. Exit 2 means an invalid invocation, an
+  invalid configuration, or a broken schema. A diagnostic code and the JSON
+  report tell the cases apart. No Frozen item changes.
+- ADR-0004 (option A). A new ADR supersedes the part that gives codes and help
+  to the CLI. The CLI keeps `miette`, stderr layout, and process exit. ADR-0004
+  keeps Command Outcome and User Abort.
+- Code style (option A). Codes are dotted and owned by the subsystem, such as
+  `schema.global.missing_required`. Ticket 16 makes codes Migratable, so the
+  change table records each rename.
+- JSON output (option A). `traces check --format json` prints the envelope
+  list. The query `--format` flag stays outside this decision.
+
+### The envelope
+
+```text
+Diagnostic
+  code      registry code
+  severity  error, warning, or notice (default from the registry)
+  message   text built from typed arguments
+  help      registry text, or a per-instance hint
+  locators  Span(DiagnosticSpan), Field{key path}, Path{relative path},
+            Heading{name, level}
+  related   nested diagnostics, such as a query clause and its atom spans
+  cause     optional typed source chain, never printed by libraries
+  key       stable hash of code and locator
+```
+
+A `DiagnosticSpan` holds a source identity, a `ByteSpan`, and an optional
+`DisplayLabel`. `src/position.rs` keeps `ByteSpan` and has no dependency on
+diagnostics. The envelope has no `miette`, no `lsp_types`, and no terminal
+dependency. It is `Clone`, `Send`, and `Sync`. A `serde` feature adds JSON.
+The CLI adapter converts a `DiagnosticSpan` to a miette span. The LSP adapter
+uses `LineIndex` to build a line and column range.
+
+### Answers to the question
+
+| Question | Answer |
+| --- | --- |
+| Who owns diagnostics | Libraries own the data. The CLI keeps `miette`, stderr layout, and the exit mapping. The 779 non-test lines of `src/cli/error.rs` shrink to CLI-only failures. |
+| Error enums | Keep typed enums for recovery decisions. Allow one public error enum for each module facade. Make helper errors private and chain them with `#[source]`. Merge a single-variant or never-matched enum into its parent. The `pub-tokens` baseline catches a new public error type. |
+| `private_interfaces` | Remove all four suppressions. The wrapper `CliError` goes away. An error type in an outward result becomes `pub`. Ticket 35 sets the visibility. |
+| Schema diagnostics | Ticket 20's `Violation` maps to the envelope with a `Field` locator, a layer, an origin, and a field hint. Families are `schema.class.*` and `schema.global.*`. A broken schema is `schema.broken.*`, fails closed, and exits 2. A host policy maps each code to ignore, warn, or reject. |
+| minijinja span loss | A callback wraps its typed error as the source of the minijinja error. The render adapter reads `range()` and `template_source()` and builds a `DiagnosticSpan`. The typed cause adds related clause and atom spans. The error sink of ticket 31 carries swallowed failures to the end. |
+| Presentation approach | Use the `Diagnose` trait. Reject per-subsystem presentation modules, because each host repeats the mapping. Reject `miette` on library types, because it ties hosts to a terminal library. |
+
+### Input items
+
+- **Ticket 19 notices.** The bracket-mismatch exclusion count, the invalid
+  quoted date literal, and the parse-time `NaN` to `Null` change are notices
+  with registry codes. Stdout and exit codes stay unchanged. The exclusion count
+  is one notice for each atom, not one for each row.
+- **Ticket 21 failures.** Missing temporal context, failed lazy
+  materialization, a presentation failure, and an unanswered unattended prompt
+  each have a code and fail the command with no partial output. A memoized
+  failure clones through `Arc` and shows at every terminal.
+- **Index notices.** A higher epoch gives one `index.epoch_newer` notice and
+  exit 0. A rebuild heal is quiet, and its cause shows only in the refresh
+  report. An older binary that replaces a newer store gives one notice first.
+  Cause texts are "the engine changed", "the project root changed", "the format
+  epoch changed", "the extractor changed", and "the store identity was damaged".
+- **Parser notices.** `parse_markdown` returns notices beside `Note`. The index
+  stores them in the `notices` facet. The bulk-index path prints each distinct
+  notice once, sorted by code and locator.
+- **Cache failure on read.** One `index.cache_unusable` notice, then a fresh
+  parse and exit 0.
+- **One notice mechanism.** A `NoticeSink` takes envelopes. The CLI sink prints
+  to stderr after the payload. The LSP sink publishes diagnostics. The MCP sink
+  adds a `notices` list. Notices and typed failures stay separate. The sink
+  deduplicates overlay notices by `(document or path, kind)` until the state
+  changes or the buffer closes. A comparison-key lookup with several candidates
+  gives no notice.
+- **Labels.** One `DisplayLabel` type escapes control characters and bidi
+  override characters (U+202A to U+202E and U+2066 to U+2069). It keeps ordinary
+  right-to-left letters. It prints a non-UTF-8 name as quoted octal escapes and
+  a Windows lone surrogate as `\uXXXX`. A label is display text, not typed
+  serialization.
+- **Windows device names.** The lint code is `path.reserved_name`. It defaults
+  to `warning`.
+- **Host outcomes.** The envelope carries `host.stale`, `host.busy`,
+  `host.not_admitted`, `host.persist_deferred`, and `host.heal_repeated`. The
+  LSP adapter maps `host.stale` to `ContentModified`.
+- **Baseline store.** A stored baseline of violation keys is a read-model
+  concern. The envelope `key` makes it possible later.
+- **Registry.** A `const` table holds code, default severity, and help. Each
+  `Diagnose` impl uses an exhaustive `match` with no wildcard arm. A test checks
+  uniqueness, the naming pattern, and help for every user-correctable code.
+
+### Corrections to resolved text
+
+Ticket 33 and ticket 38 say that ticket 20 chose exit 2 for schema errors.
+Ticket 20 asks only for a separate code and hands the number to this ticket.
+This answer chooses 2. Both tickets have a one-line fix.
+
+### Handoffs
+
+- Ticket 33: the host sinks and the outcome codes.
+- Ticket 35: place the `diag` module and the registry. Apply the visibility
+  rule.
+- Ticket 36: write the ADR that supersedes the CLI-owns-codes part of ADR-0004.
+  Add change-table rows for renamed codes, exit-code meaning, and the new
+  notices.
+- Ticket 37: the schema builder emits `schema.broken.*` codes.
+
+### Implementation gates
+
+Run each gate before cutover. An unrun gate is not a pass.
+
+- Registry test: unique codes, naming pattern, help for user-correctable codes.
+- Render parity: the CLI shows a `QueryError` syntax span as it does today.
+- Terminal safety: controls, bidi overrides, non-UTF-8 names, and lone
+  surrogates.
+- Dedupe and order: overlay notices once, and a fixed order for a notice set.
+- JSON: a golden file for `traces check --format json`.
+- Update the e2e asserts for renamed codes with the change table.
+- Audit the public error enums for callers that match their variants.
