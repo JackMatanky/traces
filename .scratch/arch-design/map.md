@@ -566,7 +566,16 @@ redesign. It ends at hand-off to specification.
   error sink, so the render fails closed. A comparison of a wrapper with a
   string is false, and a change-table row states the rule. The render, plan,
   check, write sequence uses one resolved path. Tickets 33, 34, 35, 36, and 37
-  take the handoffs.
+  take the handoffs. Typed methods give a fail-closed spelling for a string
+  literal.
+
+- [What is the workspace host, and what is the CLI allowed to own?](./issues/33-workspace-host-and-composition.md#answer):
+  A headless `WorkspaceHost` composes the services, and the cold CLI builds one
+  per process. A `HostRuntime` adds the overlay, one owner thread, workers, and
+  the watcher for the LSP. The host opens the store for each persist and
+  revalidates only changed paths. A closed stdout never changes the exit code
+  of the command outcome. Violations keep exit code 1. Tickets 34, 35, 36, and
+  39 take the handoffs.
 
 ## Not yet specified
 

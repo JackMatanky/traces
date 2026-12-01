@@ -150,6 +150,13 @@ A template builds a typed literal with `parse_date`, `parse_datetime`, or
 `parse_duration`. `date.today()` and `date.now()` with no format return typed
 values. Do not name a constructor `date`, because `date` is a global namespace.
 
+**Typed methods (amendment):** each wrapper has methods that accept a wrapper or
+a string. `Date` and `DateTime` have `on`, `before`, `after`, and `between`.
+`Duration` has `longer_than` and `shorter_than`. `Link` has `points_to`. A
+string argument goes through ticket 30's typed value model, and bad text raises
+a typed error. This is the recommended spelling for a string literal. The
+change-table row for the mixed rule points to these methods.
+
 **Fail-closed errors:** a wrapper stores the typed error of the lazy set. It
 re-raises the error at every terminal that returns a result. For `is_true`,
 `len`, and `render`, the wrapper records the error in the error sink. The
@@ -239,6 +246,8 @@ Run these before cutover. Do not claim that an unrun gate passes.
   set.
 - Test every `to_yaml` form with a round trip, inside a list and a map.
 - Test each date filter with a wrapper and with a string.
+- Test each wrapper method with a wrapper, a valid string, and a bad string,
+  also inside `include` and `import`.
 - Test two parallel renders with different frames and generations.
 - Test one collision prompt for a preview followed by a write.
 - Keep `render_to_file/list` within the noise band of 22.8 ms at 50 notes.

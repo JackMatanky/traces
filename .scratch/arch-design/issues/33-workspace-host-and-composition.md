@@ -1,7 +1,7 @@
 # What is the workspace host, and what is the CLI allowed to own?
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 12, 13, 16, 17, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32
 
 ## Question
@@ -137,6 +137,158 @@ source normalization and task-filter synthesis the CLI must not own. The CLI
 crate can then shrink to argument parsing, prompting, output and exit codes.
 Include in the alternatives a core-API shape for the CLI crate. It must not
 widen visibility beyond outward-facing boundary needs.
+
+## Answer
+
+**Scope:** two layers replace the three private composition sites. A
+`WorkspaceHost` composes config, policy, schema, index, query, and template
+services. It starts no thread and no watcher, so the cold CLI builds one per
+process. A `HostRuntime` sits on top of it for the LSP. It owns the overlay, one
+owner thread, a parse worker, a persist worker, and the watcher. Pure use cases
+stay functions with explicit inputs. The user approved option A for the three
+choices in "Decisions after the stress test" and approved the amendment to
+ticket 31.
+
+**Cold-path rules:** load the generation lazily. Skip the store commit when the
+refresh finds no change (about 10 to 11 ms, ticket 29). Skip the drop of the
+in-memory index at exit (22 to 31 ms at 50,000 notes). Build entries only for
+the selected rows (ticket 24). Gate: measure each rule.
+
+**Closed pipe:** a closed stdout stops further output. The command still
+finishes its side effects. The exit code is the code of the command outcome, so
+`traces check | head` still exits 1 on violations. A `StdoutWriter` maps
+`ErrorKind::BrokenPipe` to a closed state and drops later writes. The lint
+`print_stdout` stays as the guard. Ticket 35 places the writer in the output
+module.
+
+**Host rules:**
+
+- One owner thread holds the buffer map, publishes the base, and replays. Every
+  other thread sends it a message. Readers clone an `Arc` from a
+  `RwLock<Arc<Generation>>`.
+- The host opens the store for each persist and drops it. Persist work runs off
+  the request path. A held handle would make every CLI process that touches the
+  store fail while the host runs.
+- Revalidation follows demand and watcher events. An idle host runs no timer and
+  no walk. A watcher event names the changed paths, and the host revalidates
+  only those paths.
+- Every tuning number lives in one `HostTuning` record. A `Clock` port and a
+  file-system port let tests run without sleeps.
+- The runtime answers typed requests with typed outcomes: `Ok`, `Stale`, `Busy`,
+  and `NotAdmitted`. The LSP adapter maps them to protocol codes.
+
+### Decisions after the stress test
+
+- Exit code for violations (option A). Keep the frozen codes 0, 1, 2, and 130.
+  Schema errors exit 2, as ticket 20 says. Violations exit 1. A JSON report
+  names the violation kind. No Frozen item changes.
+- Watcher dependency (option A). Add `notify` 9.0.0 behind the host feature. Its
+  licence is CC0-1.0, which `deny.toml` allows, and it needs Rust 1.91. If the
+  watcher fails, the host polls on demand.
+- Store handle (option A). Open for each persist, then drop. A persist costs
+  about 13 to 25 ms. A lease that holds the handle during an edit burst can come
+  later with no API change.
+
+### Question dispositions
+
+| Item | Disposition |
+| --- | --- |
+| A1. Host type | Decided. `WorkspaceHost` is the headless composition type. Private CLI helpers fail because three sites build `IndexerService` and none is testable alone. It lives in the composition module because ticket 22 says core holds no workspace object. |
+| A2. Schema loading | Decided. The CLI forwards the raw source and a lazy schema handle. The query service loads schemas only when the source names a class. Removable code: `has_classes` in the CLI. |
+| A3. `IndexPolicy` | Decided. `WorkspaceHost::open` builds it once and passes it to the index and the template service. |
+| A4. Render composition | Decided. `WorkspaceHost::render` builds the `RenderInputs` record of ticket 31. |
+| A5. Scaffolding | Decided. The CLI prompts and passes plain data. A core use case plans and applies the scaffold. `WorkspaceHost` then calls `ConfigService::trust` under ticket 22's two conditions. A trust failure reports and does not roll back. |
+| A6. Source normalization | Decided. Core normalizes. The CLI passes the raw text and the root. Removable code: `normalize_source_input` in the CLI. |
+| A7. Fold map | Decided. The query service builds the map lazily from the `files` keys of the pinned generation. A host keeps no map across generations. |
+| A8. Task filter | Decided. The CLI passes a plain `TaskFilter { status }`. Core calls ticket 29's typed builder. Removable code: the string synthesis in `TaskFilterArgs::status_filter`. |
+| A9. Grouping flags | Decided. The CLI parses `--group-by` and `--count` into a plain `GroupSpec`. The query service maps it to ticket 29's grouped query. |
+| A10. Dialog threading | Decided. The host passes the provider to the template through `RenderInputs`. Core scaffolding takes plain data. |
+| A11. Unattended rule | Decided. The adapter selects a `DialogMode`: interactive, unattended, or preset. The CLI detects a terminal once. A provider never changes its mode when a preset queue runs out. Unattended mode allows authored defaults and fails on a missing answer. |
+| A12. ADR-0003 | Decided. A new ADR supersedes the non-TTY fallback. ADR-0003 gets an `**Update:**` pointer, as ADR-0002 did. The selection contract stays. Ticket 36 owns the change. |
+| A13. Check use cases | Decided. `traces check` calls `check_note`. `index --verify` calls an index check use case. The CLI maps outcomes to exit codes under the exit-code decision above. Ticket 34 allocates them. |
+| A14. Temporal frame | Decided. The host builds one frame for each request, acquires the zone lazily, and supplies `DateConfig` from `Config`. |
+| B1. Held workspace | Decided. `HostRuntime` holds one workspace for each canonical root. It lives in the host layer, not in domain core. |
+| B2. Admission change | Decided. Admit again for each new request. On "changed", build a new workspace epoch. On an error, refuse new requests with `NotAdmitted` and the action `run traces trust`, and stop persists. Admitted requests finish with their own `Arc<Config>`. |
+| B3. Config appears or changes | Decided. A nearer config is a different workspace. The host reports one notice and does not re-root silently. A global config change shows in the stamp and follows B2. A host input change builds a new `ConfigService`. |
+| B4. Async bridge | Decided. The core stays synchronous. The host runs a message loop, one owner thread, one parse worker, and one persist worker. No async runtime enters core. `lsp-server` 0.10.0 is MIT or Apache-2.0 and has no async runtime. |
+| B5. Transport | Decided for the LSP, deferred for MCP. The LSP uses stdio. The MCP transport waits for a specified MCP host (B30). |
+| B6. Writer admission | Decided. A mutex in the workspace admits one persist. redb admits one writer across processes. On a busy store, retry after 50, 100, and 200 ms, then mark "persist deferred" and keep serving from memory. A cold CLI read retries twice within 100 ms, then parses fresh with one notice. |
+| B7. Owner | Decided. One owner thread serializes buffer changes, base publication, and replay. |
+| B8. Staleness bound | Decided. B is 2 s, which matches ticket 25's racy margin. Revalidation follows demand and watcher paths. A full walk runs only on overflow, watcher failure, or an unknown change, at most once for each B. The index needs a path-scoped revalidation, which ticket 35 places. Gate: measure on a real host. |
+| B9. Uncertain commit | Decided. Drop the handle and the plan. Keep serving the in-memory generation. The next persist reopens, validates the store against sources and base, then replays or rebuilds. |
+| B10. Higher epoch | Decided. Never write it. Serve from memory, or parse fresh with no generation. One notice for each session. |
+| B11. Heal outcomes | Decided. The outcomes are `Healed`, `Repeated(n)`, and `Failed(cause)`. A heal is quiet. Two heals within 60 s report `Repeated` once. A failure reports once. Ticket 34 maps them. |
+| B12. Parser settings | Decided. Build `Arc<ParserSettings>` once for each epoch. |
+| B13. Memory rule | Decided. A held generation retains about 41.8 MB at 50,000 notes in a synthetic probe. Hold at most three generations and at most two old pins. A third pin returns `Busy`. Set the redb cache to 64 MiB for each persist open. Gate: repeat on a real vault. |
+| B14. Overlay container | Decided. Per root, owned by the owner thread. It survives a workspace epoch. |
+| B15. Worker wiring | Decided. The owner applies every edit in order and never drops one. The channel holds 1,024 messages, and a full channel blocks the reader. The parse worker keeps one running job and one latest pending snapshot. At most 8 requests run at once and 64 may wait, then `Busy`. The wait budget for `Stale` is 250 ms. |
+| B16. Debounce | Decided. Debounce diagnostics and schema checks at 300 ms. Do not debounce parsing or publication. |
+| B17. Scan completion | Decided. The scan sends a completion event to the owner. The owner installs the validated base and removes closed-snapshot proofs in one step. A failed scan releases nothing. |
+| B18. LSP re-push | Decided. After a publish, push diagnostics for each open document whose result changed. Ask pull clients to refresh. Map `Stale` to the LSP `ContentModified` code. |
+| B19. Watcher | Decided. Coalesce events in 100 ms windows into one signal that lists the changed paths. The signal never trusts content. A failed watcher falls back to polling on demand. |
+| B20. Midnight | Decided. The owner sets one timer for the next local midnight. On fire, or on the first request after a wake past the deadline, it builds a new frame and re-pushes date-dependent diagnostics. A zone change does the same. |
+| B21. Session identity | Decided. A random 128-bit `HostSessionId` at open. Outward results carry it with the generation triple. |
+| B22. Template render | Decided. A request captures the pinned derived generation at admission. Includes and imports share it. The per-render cache never outlives it. |
+| B23. URI mapping | Decided. `ProjectRoot` maps a client URI to a `RelativePath` once at `didOpen`. One predicate does the lexical and existing-node checks for scan, watcher, overlay, and template inspection. |
+| B24. F11 and TOCTOU | Decided. The admission predicate carries F11 and ticket 32's D10. Trust stays keyed by root. A `.traces` link stays only if its target is strictly inside the root. |
+| B25. Cancellation and trust recheck | Decided in part. The host rechecks trust before each persist. Cancellation is deferred because fences reject obsolete results and no job needs interruption. Privileged writes wait for B30. |
+| B26. Schema reload | Decided. Build one `SchemaBundle` with the service, the checker, and the hierarchy. The owner swaps it as one unit. A request pins the bundle at admission. |
+| B27. Parser settings change | Decided. A change starts a new epoch. The epoch enters the overlay token, so pending work is rejected. The store fingerprint then heals. Admitted requests keep their pinned inputs. |
+| B28. Resolver state | Decided. Never host-global. Cache only for an exact base and effective path set. Drop it at each publish. |
+| B29. `ProjectRoot` | Decided. Build it once for each epoch from the canonical root. It is `Send + Sync`, cheap to clone, carries `WorkspaceIdentity`, and reads no ambient working directory. Ticket 35 picks the home. |
+| B30. MCP edit ranges | Deferred. Edit ranges and `expect` guards wait for a specified MCP host. Ticket 17 treats MCP as likely, not committed. |
+| C1. Closed-pipe behavior | Decided. A closed stdout stops output. The command finishes its side effects. The exit code is the command outcome. A closed stdout with no failure exits 0 with no message. A stderr write error is ignored without a panic. |
+| C2. Mechanism | Decided. Use in-band `BrokenPipe` detection. A SIGPIPE reset needs `unsafe` code, which the crate denies, or an unstable flag, and it kills the process before side effects finish. |
+| C3. Placement | Decided. Ticket 35 places the writer in the output module. Every stdout site uses it. A test closes stdout for each command that prints. |
+
+### Cross-cutting rules
+
+- `HostTuning` holds B, the wait budget, the debounce, the queue bounds, the
+  retry schedule, the generation cap, and the cache size. A test can override
+  them. Add no user config key until a measurement shows a need.
+- `HostRuntime` takes a `Clock` port and a file-system port. Tickets 26 and 27
+  already use a simulated host.
+- The host layer and its crates sit behind a feature. The CLI-only binary keeps
+  its small size. Ticket 35 decides the crate cut.
+- The runtime keys workspaces by `CanonicalRoot`. The first release runs one
+  root. Ticket 21 defers the registry.
+
+### Supersedes and owners
+
+- A new ADR supersedes the non-TTY fallback of ADR-0003.
+- This answer replaces the 467 MB cost claim of tickets 25 and 27 with the
+  measured retention of a held generation. The 467 MB figure is a build peak.
+- The `HostRuntime` owner thread owns publication, replay, and writer
+  admission. The index owns the stored fingerprint and a consistent read
+  generation. Ticket 28 owns the overlay semantics.
+
+### Handoffs
+
+- Ticket 31: the host supplies `RenderInputs`. Its lifetime ends with the
+  request.
+- Ticket 34: the outcome contracts of B11 and B18, the exit-code rule, and the
+  `Busy`, `Stale`, and `NotAdmitted` outcomes.
+- Ticket 35: the module for `StdoutWriter`, `ProjectRoot`, `derive`, and the two
+  layers. It also places the path-scoped revalidation and the feature gate.
+- Ticket 36: the ADR changes, the ADR-0009 gap, and the open gates. Journal
+  adoption stays with ticket 36.
+- Ticket 39: this answer sets no version rule. It leaves the place of `build.rs`
+  and the install line to ticket 35.
+
+### Implementation gates
+
+Run these before cutover. Do not claim that an unrun gate passes.
+
+- Measure B8 and the overlay lifecycle on a real host at `opt-level = "z"`.
+- Measure drift-heal cost and held-generation memory on a real vault.
+- Test a config change, a trust revocation, and a schema reload during a
+  request.
+- Test two policies at one root and a second process that holds the store.
+- Test an uncertain commit and a higher-epoch store.
+- Test ordered edits, close and reopen, a stale worker result, and a failed
+  scan.
+- Close stdout for every printing command and check each exit code.
+- Measure the cold-path rules.
 
 ## Conflicts and stale premises to settle first
 

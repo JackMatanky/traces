@@ -188,3 +188,18 @@ field, one heading, one task, and one link. [V]
   (`src/index/service.rs`, the Drifted arm of `refresh_with_report`).
   Measured heal: about 129 to 132 ms at 5k notes (about 3.4x the unheld
   refresh), about 1.17 to 1.20 s at 50k notes (about 4.4x). [V]
+
+## Stress test of the proposed answer
+
+The checks below come from the code and the crates.io index on 2026-12-01. [V]
+
+- `Cargo.toml` sets `print_stdout = "deny"`. Stdout call sites exist in 12 CLI
+  files. A writer type can replace them, and the lint stays as the guard.
+- No code sets a redb cache size. The default is 1 GiB (ticket 27).
+- `notify` 9.0.0 has the licence CC0-1.0 and a minimum Rust version of 1.91.
+  `deny.toml` allows CC0-1.0. The crate is not a dependency yet.
+- `lsp-server` 0.10.0 has the licence MIT or Apache-2.0 and no async runtime.
+- Finding F11 says trust stays keyed by root. Ticket 32 D10 sets the `.traces`
+  link rule.
+- A closed pipe must not change the exit code of the command outcome. Otherwise
+  `traces check | head` hides a violation.
