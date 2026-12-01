@@ -146,3 +146,17 @@ guard]
   library surface at most Migratable with no external consumer today. The tool
   serves no consumer yet. Q12 can answer "not now" with a revisit trigger: the
   first external dependent or the ticket 35 workspace split. [P]
+
+## Tool survey and the git-cliff test
+
+The checks below ran on 2026-12-01 with git-cliff 2.14.2. [V]
+
+- The default config fails here. `merge-safety/*` tags read as versions and the
+  run stops with a semver error. `initial_tag` must match `tag_pattern`.
+- A 30-line config, `cliff.toml`, reads 2,655 non-merge commits in 0.25 s. It
+  skips none and groups 738 under "Other".
+- `git cliff --bumped-version` prints `v0.1.0` for the first release.
+- The `mise exec` call changed `mise.lock` once. I restored the file.
+- `release-plz` can run with `publish = false` and `git_release_enable = false`,
+  but it still needs a CI token and a PR flow.
+- `cargo-release` is dry-run by default and has `--no-publish` and `--no-push`.

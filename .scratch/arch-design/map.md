@@ -577,6 +577,13 @@ redesign. It ends at hand-off to specification.
   of the command outcome. Violations keep exit code 1. Tickets 34, 35, 36, and
   39 take the handoffs.
 
+- [How does Traces version and release the codebase?](./issues/39-codebase-versioning-and-release.md#answer):
+  A release is an annotated tag `vMAJOR.MINOR.PATCH`, and the first one ends
+  pre-release. One manifest key holds the version. The task `release:check`
+  fails when the version is not newer than the newest tag, and it fails closed
+  without history. `git-cliff` writes the release notes. The install line uses
+  a Git tag with `--locked`. Tickets 25, 35, and 36 take the handoffs.
+
 ## Not yet specified
 
 - **Schema internals**: graduated to [What schema internals survive now that

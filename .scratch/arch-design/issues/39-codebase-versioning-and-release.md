@@ -1,7 +1,7 @@
 # How does Traces version and release the codebase?
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 16, 22, 25, 32
 
 ## Question
@@ -286,4 +286,99 @@ It does not change that list.
 
 ## Answer
 
-Open.
+**Scope:** a release is an annotated Git tag `vMAJOR.MINOR.PATCH`. The version
+lives in one manifest key. The task `release:check` fails when that version is
+not newer than the newest release tag. The tool `git-cliff` writes the release
+notes and suggests the bump kind. No `build.rs` and no publish tool enter the
+repository. The user approved option A for the three choices in "Decisions
+after the stress test".
+
+**Evidence:** a prototype of the check, `release_check.sh`, passes 12 scenarios
+in its self-test. It also runs clean on this repository. A tested `cliff.toml`
+reads all 2,655 non-merge commits in 0.25 s and skips none. Both files sit in
+`.scratch/research/39-prep/`. They are prototypes, not repository code.
+
+### Decisions after the stress test
+
+- Install channel (option A). Install from a Git tag with
+  `cargo install --locked --git <repository> --tag vX.Y.Z traces`. The name
+  `traces` belongs to another project on crates.io, so a registry release
+  would need a rename.
+- Tag convenience (option A). Add `release:tag` next to `release:check`. It
+  runs the check, needs a clean tree, creates the annotated tag with the notes
+  from `git-cliff`, and prints the push command. It never pushes.
+- Release notes tool (option A). Adopt `git-cliff` with `cliff.toml`. The tag
+  message holds the grouped notes. `release:check` prints the suggested bump
+  kind as advice. No `CHANGELOG.md` file yet.
+
+### Question dispositions
+
+| Question | Disposition |
+| --- | --- |
+| 1. Boundary | Decided. Pre-release ends at the first release tag. A registry release is not the boundary. After the first tag, an epoch bump rebuilds every user's store once, and the change table gets a row that says so. Keep-as-is has no boundary. |
+| 2. Version source | Decided. One key: `version` under `[package]` of the package that builds the `traces` binary. In a workspace it is `workspace.package.version`, and the CLI package sets `version.workspace = true`. The check reads it through `cargo metadata`, so it needs no path. Fix the stale "Workspace manifest" comment in `Cargo.toml`. |
+| 3. When to bump | Decided. Cut a release only with a bump. Use the `0.x` rule: a minor bump when the change table gains a row or the format epoch changes, and a patch bump otherwise. The check proves "newer". A config change that rejects a valid old config is breaking. |
+| 4. Task | Decided. The task is `release:check`. It fails on a version with a pre-release or build part, on a version not newer than the newest release tag, on a shallow clone, on a missing `.git`, on a stale `Cargo.lock`, and when the newest tag is not in the history of `HEAD`. The script lives in `.mise/scripts/release_check.sh` with a self-test. |
+| 5. Tag pattern | Decided. The pattern is `^v[0-9]+\.[0-9]+\.[0-9]+$`. Tags such as `merge-safety/*` never match. With no matching tag, any valid version passes as the first release. |
+| 6. Missing history | Decided. Fail closed. A source archive fails with "needs a git checkout". A shallow clone fails and names the fix: `git fetch --unshallow --tags`. |
+| 7. Format epoch | Decided. The check prints the epoch change since the last tag as information and never fails on it. The print waits for ticket 25's identity file. A version bump and an epoch bump stay separate. |
+| 8. Changelog | Decided. Adopt `git-cliff`. Setting `filter_unconventional = false` sends commits that are not Conventional Commits to an "Other" group. The notes go into the tag message. Revisit `release-plz` when the crate goes to a registry. |
+| 9. Developer label | Decided. Keep `CARGO_PKG_VERSION`. Add no `git describe` and no `build.rs` for the label, because it would rebuild the crate on every commit. `--version` stays `traces <version>`, so the e2e test needs no edit. |
+| 10. Store "written-by" field | Decided. Use the plain `CARGO_PKG_VERSION`. It is a label only. No comparison reads it, and a commit never changes it. |
+| 11. Install line | Decided. Add `README.md` with the install line, and add a `LICENSE` file that matches the manifest licence. This also fixes `cargo package`, which fails today. Use `cargo install --locked --path .` for a local build. |
+| 12. `cargo-semver-checks` | Decided. Defer. The library surface is Free and no crate depends on it. Revisit with the first external dependent. |
+
+### Tool survey
+
+I checked the crates.io index and the `mise` registry on 2026-12-01.
+
+| Tool | Verdict |
+| --- | --- |
+| `git-cliff` 2.14.2 | Adopt. Tested here. |
+| `cargo-release` 1.1.7 | Defer. `release:tag` covers the same steps. |
+| `release-plz` 0.4.3 | Defer until the crate goes to a registry. It needs a CI token. |
+| `cargo-dist` 0.34.0 | Defer until a user has no Rust toolchain. |
+| `cocogitto`, `knope`, `svu`, `cargo-smart-release` | Skip. They overlap with `hk` and `git-cliff`, or target registry releases. |
+| `cargo-semver-checks` 0.51.0 | Defer. No external consumer exists. |
+
+### Items that the ticket needs
+
+- Task and failure condition: question 4.
+- Version file and key: question 2.
+- Install line and its file: question 11. The file is `README.md`.
+- `--version` output: unchanged. No edit to
+  `exit_code_zero_for_help_and_version`.
+- Change-table row: the first release tag ends pre-release (question 1).
+- Tag pattern, first-release rule, and missing-history rule: questions 5 and 6.
+- Source archive rule: fail closed.
+- Workspace lock rule: `cargo metadata --locked` and `cargo install --locked`
+  use the lock at the workspace root. A build script finds it by a documented
+  relative path.
+- Crate-list changes from tickets 30 and 35 change the store fingerprint, not
+  the version. They need a change-table row and no bump rule.
+- Invariant owner: `release_check.sh`. Version owner: the manifest. Epoch
+  owner: ticket 25. Removable code: none.
+
+### Handoffs
+
+- Ticket 35 places the version key, the package name in the install line, and
+  `README.md` for a workspace.
+- Ticket 36 lists this delta in the specification: two tasks in `mise.toml`,
+  `.mise/scripts/release_check.sh` and its self-test, `cliff.toml`, a
+  `git-cliff` entry in `mise.toml` and `mise.lock`, `README.md`, `LICENSE`, and
+  the `Cargo.toml` comment. Its `Blocked by:` line omits this ticket.
+- Ticket 25 keeps the version, the epoch, and the fingerprint separate.
+
+### Implementation gates
+
+Run these before the first release. Do not claim that an unrun gate passes.
+
+- Run `release_check_selftest.sh` in CI. A CI job that runs the check needs
+  `fetch-depth: 0`.
+- Test `cargo install --locked --git <repository> --tag vX.Y.Z traces` from a
+  clean directory and run `traces --version`. The effect of `--locked` there
+  stays untested.
+- Run `cargo package --list` and confirm that it exits 0.
+- Test the `release:tag` task on a scratch repository.
+- Add `git-cliff` to `mise.toml` and `mise.lock`, and run
+  `mise install --locked`.
