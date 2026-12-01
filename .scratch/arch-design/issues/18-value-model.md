@@ -479,7 +479,9 @@ mirror enum.
   compat config builds a `Value` AST and span tree anyway, and
   `Document::span_at(path)` is unsound for dotted keys, tags and block scalars.
 
-**Runtime value (`note::NoteFieldValue`):** use the variants in the list below.
+**Runtime value (`field::FieldValue`):** use the variants in the list below.
+Ticket 36 settles this name and home. Keep serialized input literals separate
+from runtime values. The literal parser does not apply note semantics.
 Replace `Number(f64)`. Keep derived tagged serde for the postcard cache and
 derived structural `PartialEq`. Keep the 80-byte size test. Do not box more
 variants (`IndexMap` and `DurationValue` are both 72 B).

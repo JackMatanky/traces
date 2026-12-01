@@ -280,9 +280,11 @@ fuzz/                         separate workspace, uses core + internals
 ### Direction rules
 
 1. Foundation modules import nothing above them.
-2. Vocabulary modules import only foundation modules.
-3. The engines `note`, `schema`, and `query` do not import each other. Plain
-   data passes between them, as ticket 20 says.
+2. Vocabulary modules can use foundation modules. `field` can use `temporal`
+   for shared runtime values.
+3. `note` and `schema` stay independent. `query` can use the note and index
+   read contracts. Use plain data to pass schema facts to query, as ticket 20
+   says.
 4. `index` imports `note`, `path`, and vocabulary. It does not import `config`
    or `query`.
 5. `template` may import engines. No engine imports `template`.
@@ -396,7 +398,8 @@ The `build.rs` of core reads the workspace `Cargo.lock` by walking up from
 `CARGO_MANIFEST_DIR`. It fails the build when it finds no lock file. The
 ambient-free lint covers `build.rs`, so the file carries one `#[expect]` with a
 reason. The extractor fingerprint lists `pulldown-cmark`, `logos`, `noyalib`,
-`jiff`, `speedate`, `winnow`, and `postcard`. `META_VERSION` and
+`jiff`, `speedate`, `winnow`, `postcard`, and `icu_normalizer`.
+`META_VERSION` and
 `META_VERSION_KEY` leave `index/store.rs`, as ticket 25 says. Entries in
 `[workspace.dependencies]` keep `default-features = false` where the code needs
 it (S15).

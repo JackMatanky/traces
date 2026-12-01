@@ -1,7 +1,7 @@
 # Do the resolved decisions cohere, and has every subsystem been scrutinised?
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35
 
 ## Question
@@ -155,3 +155,111 @@ Classify each proposed check by its purpose:
 
 Do not reopen a settled question without new evidence or an explicit scope
 change. After a defect, repeat the affected checks rather than the whole review.
+
+## Answer
+
+**Scope:** an audit of the resolved decisions. It repairs ticket-to-ticket
+conflicts. It orders the refactor work and the acceptance tests. It does not
+change production code.
+
+**Evidence:** the drift check found 289 changed files. Targeted checks found no
+new ticket conflict. The release CLI probe and a storage probe tested cache
+repair, staleness, and durability. The notes
+`.scratch/research/36-prep/notes.md`, `proposed-answer.md`, and
+`rust-precedents.md` hold the evidence.
+
+### Question dispositions
+
+1. Conflicts: repaired as this Answer records. The runtime value is
+   `field::FieldValue`. Schema literals stay separate.
+2. Boundaries: `field` can use `temporal`. `query` can use the note and index
+   read contracts. Keep YAML conversion behind `field::yaml`. Keep diagnostics
+   in core and miette in the CLI. Keep config projection in composition.
+3. Schema internals stay with ticket 37. The index conformance suite and the
+   template internals are implementation work.
+4. The refactor follows the dependency sequence in the research notes. The
+   cycle among tickets 23, 24, 25, 28, 29, and 32 reflects shared interfaces,
+   not a build order.
+5. Each subsystem and the cross-subsystem seams have a row in the notes. The
+   audit table and the interaction list hold the evidence.
+6. Redesign temporal, note, schema, index, query, CLI, path and file, and
+   tooling. Redraw the edges of primitives, template, config, and dialog.
+   Parts that withstand include `ByteSpan` and the dialog trait.
+7. No fog item graduates. Query JSON or CSV, new query syntax, MCP transport,
+   extra Windows policy, and journal cleanup stay outside this audit.
+8. The destination is reached for architecture. Final specification sign-off
+   follows ticket 37 and a recheck of the decisions it touches.
+9. Tickets 38 and 39 enter the handoff. Ticket 38 contributes the advisory
+   body outline. Ticket 39 contributes the release appendix.
+
+### Decisions after the stress test
+
+- Runtime value (option A). The runtime type is `field::FieldValue`. Keep
+  serialized input literals separate from runtime values.
+- Durability (option A). Keep `Durability::None` provisional for the
+  rebuildable cache. Adopt no index journal now. Both durability modes defer to
+  the LSP recovery gate.
+- Handoff scope (option A). Include tickets 38 and 39. Do not add an edge from
+  this ticket back to ticket 37.
+- Store identity. Ticket 25 owns the epoch mechanism. Use one initial epoch at
+  cutover. Use `index:bless` for later stored-format changes. The extractor
+  list adds `winnow` and `icu_normalizer`.
+- Index policy. Filename periods stay outside stored facets and add no date
+  keys to `IndexPolicy`.
+
+### Cache outcomes and acceptance tests
+
+A quiet cache repair stays silent. A query that bypasses the cache prints one
+stderr notice and returns only a complete fresh result. `traces index` fails
+when it cannot persist. Keep the wait and retry budgets of ticket 33. Compare
+store, fresh parse, and pinned generation on stdout bytes, stderr notices, and
+exit status. Include a closed pipe with a check violation.
+
+Two cases come from the release CLI probe. A directory at the store path stays
+intact. A read can still serve fresh results, but `traces index` must fail. On
+Unix, a same-length edit with restored mtime must not return the old result.
+Use the ticket 25 freshness rules.
+
+### Link consistency
+
+Inlinks reverse the resolved outlinks of the same generation. Resolve links
+against that generation's note content and effective path set. Unresolved
+targets stay in parsed outlinks without reverse edges. An unsaved overlay never
+changes the persisted graph. Compare incremental updates with a full rebuild
+after edits, deletions, renames, and additions that change resolution. Keep the
+fast patch path when the effective path set stays the same. Keep
+`QueryFieldValueRef` private. Ticket 29 can replace it if the new view keeps
+matching and rendering without new allocations on the hot path.
+
+### LSP and MCP recovery gates
+
+Set an LSP restart target before the first working slice. Interrupt a refresh
+on a representative large vault. Compare reopening, rebuilding, and journal
+replay. Compare `None` and `Immediate`. Add index replay only if it meets a
+target that the simpler paths miss. Keep unsaved buffers out of the persisted
+index and journal. MCP reads use the same recovery policy. Keep multi-note MCP
+edits, moves, and deletes unavailable until file-operation recovery passes its
+tests. An operation journal remains an option.
+
+### Handoffs
+
+- Ticket 37 settles schema internals. Recheck the schema boundary, class graph,
+  and data structures before final specification sign-off.
+- The specification receives one change ledger with BDD scenario names, the ADR
+  set, the layer order, and the delta list.
+
+### Implementation gates (unrun)
+
+- Adapter benchmark through store close for both durability modes.
+- LSP restart recovery test with the restart target.
+- MCP file-operation recovery tests.
+- Link consistency regression suite.
+- Closed-pipe, cache-repair, and restored-mtime cases.
+- The collation size gate and the CLI split boundary check.
+
+### Corrections to resolved text
+
+- Ticket 18 renames the runtime value to `field::FieldValue`.
+- Ticket 23 keeps date keys out of `IndexPolicy`.
+- Ticket 35 relaxes two direction rules and extends the extractor list.
+- The ADR inventory and supersession list sit in the notes.

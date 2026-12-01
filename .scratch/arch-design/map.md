@@ -599,6 +599,12 @@ redesign. It ends at hand-off to specification.
   the 8,602 baseline lines. A `ChangeSource` port keeps the watcher out of core.
   Tickets 25, 33, 36, 37, and 39 take the handoffs.
 
+- [Do the resolved decisions cohere, and has every subsystem been scrutinised?](./issues/36-reconcile-decisions-and-audit-coverage.md#answer):
+  The audit fixes the value and module boundaries and orders the refactor.
+  `Durability::None` stays provisional. The LSP restart test gates index replay.
+  File-operation recovery gates multi-note MCP writes. The handoff includes
+  tickets 38 and 39. Final specification sign-off follows ticket 37.
+
 ## Not yet specified
 
 - **Schema internals**: graduated to [What schema internals survive now that

@@ -222,7 +222,8 @@ See [ticket 22's Answer](./22-config-ownership-and-lifecycle.md).
 - `index` owns `IndexPolicy`. `IndexPolicy::fingerprint()` is the only source of
   the fingerprint. Ticket 22 removed `title`, `aliases` and the date keys from
   the fingerprint, because no production code reads them.
-- An index-time read must add its key to `IndexPolicy`.
+- An index-time read must add its key to `IndexPolicy`. Filename periods stay
+  outside stored facets and do not add date keys. See tickets 24, 25, and 30.
 
 ## Inputs from the IWE and Fileclass research
 
