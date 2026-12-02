@@ -559,6 +559,13 @@ redesign. It ends at hand-off to specification.
   index format nor the frontmatter write gate. Ticket 37 takes rule composition
   and the TOML shape. Ticket 34 takes diagnostic codes and the envelope.
 
+- [Temporal boundary and dialects](./issues/30-temporal-boundary-and-dialects.md#answer):
+  The `temporal` module owns temporal types, calendar arithmetic, week rules,
+  zone resolution, and date parsing. The `config` module parses `[date]` and
+  supplies a validated `TemporalPolicy`. Each query, render, or request uses
+  one `TemporalFrame` with a clock sample and a zone cell. Moment compatibility
+  stays in the template adapter.
+
 - [What is the template engine boundary with query, schema, temporal, and the host?](./issues/31-template-engine-boundary.md#answer):
   The engine is an adapter layer. Typed wrappers carry dates, durations, and
   links. One `RenderInputs` record and one `Environment` for each render carry
@@ -568,6 +575,11 @@ redesign. It ends at hand-off to specification.
   check, write sequence uses one resolved path. Tickets 33, 34, 35, 36, and 37
   take the handoffs. Typed methods give a fail-closed spelling for a string
   literal.
+
+  The composition root loads schemas eagerly once per service. A render never
+  loads schemas. Do not add a compiled-template cache. Keep a regex cache of
+  64 entries per render. Use the pattern and flags as the key. Limit the size
+  of each pattern.
 
 - [What is the workspace host, and what is the CLI allowed to own?](./issues/33-workspace-host-and-composition.md#answer):
   A headless `WorkspaceHost` composes the services, and the cold CLI builds one
@@ -605,11 +617,19 @@ redesign. It ends at hand-off to specification.
   File-operation recovery gates multi-note MCP writes. The handoff includes
   tickets 38 and 39. Final specification sign-off follows ticket 37.
 
+- [Schema internals](./issues/37-schema-internals-simplification.md#answer):
+  One construction entry point returns a complete schema bundle or broken
+  schema diagnostics. Each request uses the snapshot that the host selects at
+  admission. Note checks and class queries use the same binding rules. The
+  last matching path rule wins. Keep the schema format and storage layout for
+  the first change.
+
+  A failed reload blocks new checks. An older result cannot override a newer
+  result. Measure descendant storage separately from direct edges before
+  changing the layout.
+
 ## Not yet specified
 
-- **Schema internals**: graduated to [What schema internals survive now that
-  schema produces a checker and a class
-  hierarchy?](./issues/37-schema-internals-simplification.md).
 - **Note parser internals**: graduated. [Ticket
   23](./issues/23-note-document-model.md) decides status interning, the second
   pass, the footprint, and footnote, callout and slug modelling. Only the
@@ -618,9 +638,6 @@ redesign. It ends at hand-off to specification.
   decision](./issues/24-index-read-model-and-query-execution.md). Exact key
   encoding, task-heavy and real-vault measurements, and cross-platform locking
   remain evidence gates.
-- **Template internals**: compiled-AST and regex caches, lazy schema load.
-  Sharpen after [What is the template engine boundary with query, schema,
-  temporal, and the host?](./issues/31-template-engine-boundary.md).
 - **Output formats** (`--format json|csv`) remain open. Ticket 29 moves
   rendering to an output module; ticket 35 chooses its path.
 - **Async dialog bridging** for a long-lived host remains open. The
