@@ -1,0 +1,74 @@
+# Handoff and sign-off request
+
+Baseline: `HEAD` `f2f5c219`. No implementation started. All ticket edits are
+uncommitted.
+
+## Recommendation: ready for your sign-off, with named gates
+
+The coherence audit found 91 conflicts between tickets. You decided the
+blockers. I applied the fixes as in-place edits and as an addendum in 13
+tickets. Two scout re-audits of those edits found 32 more conflicts. I edited
+all of them in place. A final scout pass found 6 editorial leftovers, now
+edited.
+
+I did not run a scout pass on the last 6 edits. Each edit matched exact old
+text, so the old text existed. A reader should still skim tickets 21, 26, 27,
+28 and 33 once.
+
+## Decisions you made
+
+E1 `trust` without config exits 1. E2 a held-cache read exits 0 after a
+complete fresh parse. E3 existing commands keep exit 1, and exit 2 serves
+invalid invocation and the new `check` paths. E4 three parser exceptions
+(inline datetime, NaN, civil naive datetime). W01 two-tier freshness. Then
+eager schema loading, admission wait then `Busy`, wall-clock racy rule, total
+sort order, duplicate select warning, coarse membership, install lines per
+tag, week-start rule and `filename_date` default `prefix`. A1 to A9 approved
+as recommended. `traces check` gains `--schema` and `--template`.
+
+## Implementation gates
+
+| Gate | Owner | Prerequisite | Fixture | Pass | Failure action |
+| --- | --- | --- | --- | --- | --- |
+| Adapter benchmark through store close | `index` | real adapter | one vault, `None` and `Immediate` | median, p95, memory, parity. Budget missing | revisit default |
+| LSP restart target and recovery | host | target set | large vault, interrupted refresh | meets target. Value missing | add replay |
+| MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep writes off |
+| Link consistency, closed pipe, cache repair, restored mtime | `traces-cli`, `index` | release build | 3001-note vault, 156 KB output. Baseline: `table` piped to `head -c 1` exits 134 | exit by rule, no panic text, one notice | fix before the CLI split |
+| Collation size and CLI split boundary | `traces-cli` | split done | with and without ICU | limit missing | drop ICU |
+| Template parity and descendant storage | `template`, `schema` | generation-parity work | shallow, deep, dense | parity, memory. Cutoff missing | keep dense adjacency |
+| Admission wait bound | host | admission record | contended epoch change | bound named, then `Busy` | name the bound first |
+| Cold-cache walk cost | `index` | racy rule | 50k files | wall time reported. Rust walk baseline 912 ms cold, 111 to 117 ms warm | revisit two-tier freshness |
+| Parser exception count (E4) | `note` | real vault | your vault | count of affected values reported | reclassify the exception |
+| Helper dry-run test | `template` | `check --template` | each file and dialog helper | no file write in `DryRun` | fix the helper |
+| Lazy set escape | host | host API | each host operation | no operation returns a lazy set | change the API |
+| Generation id parity | `index`, `query` | `generation_id` | two fallback snapshots | distinct ids | add a base-install counter |
+
+## Probe result (A4)
+
+A source scan of `src/template/engine` found no helper that writes a file or
+starts a process. `file.write_to` only records a path. Only `ui.*` helpers
+prompt. See finding F10 in `research-findings.md`. No helper ran under
+`DryRun`, so the runtime test stays a gate.
+
+## Scope
+
+This review covers the Wayfinder tickets only. Implementation slices, exit
+checks and rollback points belong to `to-spec` and `to-tickets`. Thresholds
+stay open until a first measurement exists. F1 (cycle order comment and
+test) edits source, so it stays a finding for `to-tickets`.
+
+## Checks
+
+`mise check` passed on f2f5c219 plus these edits (compile, `hk` hooks,
+visibility and layer checks). It changed `mise.lock`, and I reverted that.
+STE lint passed on prose I wrote with the `say` tool. Python edits to ticket
+files bypass that lint. Markdown style warnings remain (line length, table
+pipes). I ran no link check after the last edits. No external review ran. No
+benchmark ran. IWE precedent was not redone. Rows marked A in the audit table
+are unverified.
+
+## Sign-off request
+
+Please approve, change, or reject the ticket edits and the gate list. Then I
+can mark the Wayfinder ready for `to-spec`. It is not complete until you sign
+off.
