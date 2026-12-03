@@ -182,8 +182,8 @@ prompt once. The advisory check of ticket 20, the preview, `DryRun`, and
 | Question | Disposition |
 | --- | --- |
 | 1. Typed objects | Decided. Use the wrapper contract above. Keep-as-is fails because strings lose type and cannot give ticket 29's lossless key. Removable code: the `to_string()` arms of `field_value`. |
-| 2. Operators | Decided. `==`, `<`, `sort`, `unique`, and `in` use the relation module for two wrappers of one type. A mixed pair is false. Removable code: `custom_cmp` and `cmp_document_order` in `query.rs`. |
-| 3. `to_yaml` | Decided. A `to_serializable` walk maps each wrapper to its stored form. A date writes as an ISO date, a datetime as RFC 3339 with its offset, a duration as its `Display` text, and a link as its source text. |
+| 2. Operators | Decided. `==`, `<` and `in` use the relation module for two wrappers of one type. A mixed pair is false. `sort` and `unique` use the total sort key from ticket 29. Removable code: `custom_cmp` and `cmp_document_order` in `query.rs`. |
+| 3. `to_yaml` | Decided. A `to_serializable` walk maps each wrapper to its stored form. A date writes as an ISO date, a civil datetime as an offset-free local datetime, an instant datetime as RFC 3339 with its offset, a duration as its `Display` text, and a link as its source text. |
 | 4. Bridge wrapper | Decided. The bridge is a newtype adapter that satisfies the orphan rule. All behavior stays in ticket 29's lazy set. |
 | 5. Error channel | Decided. Re-raise at result terminals and use the error sink for `is_true`, `len`, and `render`. `Value::from(Error)` alone fails. |
 | 6. Group key | Decided. A group exposes `key`, `rows`, `len`, `row_count`, and `entry_count`. Temporal and link keys are wrappers. String and number keys stay plain. |
@@ -198,7 +198,7 @@ prompt once. The advisory check of ticket 20, the preview, `DryRun`, and
 | 15. Config input | Decided. Pass `TemplateSettings` with the root, class field, schema directory, and output directory. The composition root also passes `IndexPolicy`. Remove the `&Config` borrow. |
 | 16. Entropy | Decided. `uuid()` reads an `EntropySource` from `RenderInputs`. A probe found no other ambient read in `src/template`. Tests use a seed. |
 | 17. Error locations | Decided. Each callback wraps its typed error as the source of a `minijinja` error. A callback sets a line only when it knows one. `classify` keeps walking the source chain. |
-| 18. Render and write split | Decided. Both methods are public at the outward boundary. The app layer runs ticket 20's check between them. Ticket 35 sets the visibility. |
+| 18. Render and write split | Decided. Both methods stay internal to the host. The host exposes the checked operation (ticket 33 addendum). The app layer runs ticket 20's check between them. Ticket 35 sets the visibility. |
 | 19. Final path | Decided. Plan the final path once, after the collision prompt. The check, preview, `DryRun`, and `write` read that plan. |
 | 20. Inspection spelling | Decided. The three confined tests stay. The three `external_*` tests take raw paths. Ticket 16 treats spelling as Migratable, so add a change-table row. |
 | 21. Absolute-only raw tests | Decided. This confirms ticket 32's proposal. A relative argument raises a typed error that names the confined test. |
@@ -227,7 +227,7 @@ prompt once. The advisory check of ticket 20, the preview, `DryRun`, and
   spans, and the error sink. The `include` message hides the cause, so a test
   must show that `classify` still finds it.
 - Ticket 35 receives these requirements: a newtype adapter that compiles under
-  any crate cut, a public `render` and `write`, and a `Send + Sync`
+  any crate cut, `render` and `write` that stay internal to the host, and a `Send + Sync`
   `RenderInputs`.
 - Ticket 37 receives the schema `Arc` handle. It owns the internals.
 - Ticket 36 receives the change rows from this answer and from the section
@@ -459,8 +459,7 @@ standing layering principle binds this ticket. cli, lsp and mcp are thin hosts
 of core, and use cases take explicit inputs with no context object. The
 template service stays free of `note`. An app-layer use case runs an advisory
 check between `render()` and `write()`. The check parses rendered frontmatter,
-resolves the class, and calls the schema check. The check skips execution
-without frontmatter or class. The check also runs under `--dry-run`. The schema
+resolves the class, and calls the schema check. The field check runs when any layer resolves (ticket 20 addendum). The check also runs under `--dry-run`. The schema
 stays a source of values, not of prompts (ADR-0006). Ticket 20 rejects static
 template analysis, because frontmatter is raw text to the template AST.
 
@@ -478,7 +477,7 @@ remains: the collision prompt can change the final path after the check.
 ## Inputs from the execution-context decision
 
 See [ticket 21's Answer](./21-ambient-environment-and-execution-context.md). A
-render samples one temporal frame. Nested queries and any lazy results keep this
+standalone render samples one temporal frame. A hosted render receives the admission frame. Nested queries and any lazy results keep this
 frame after the render state expires. Never let minijinja callbacks convert a
 typed materialization or zone error into a missing value or blank cell.
 Iteration, display, `len` and indexing callbacks must fail closed. The
@@ -644,3 +643,22 @@ ticket 36. Settle template access to a schema here first.
 
 This review changes no Answer in tickets 30, 33 or 38. Their open choices stay
 open. No cache, callback adapter or body-check feature is adopted here.
+
+## Addendum: template checks (final review)
+
+Status: approved by the user.
+
+- The template check from ticket 20 also runs under `traces check --template`.
+  It runs a static check and then a dry run that reuses the `--dry-run` path.
+- Run the check with `WriteMode::DryRun` and the unattended dialog. Confirm
+  that no helper writes a file in that mode. Add a test for each file helper
+  and each dialog helper.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Relations (F04).** `==`, `<` and `in` use the relation module, and a
+  mixed pair gives false. `sort` and `unique` use the total sort-key order.
+- **Display (F08).** Direct interpolation is display-only. `to_yaml` is the
+  kind-preserving path. Test that its output reparses to the same kind.

@@ -688,7 +688,7 @@ Supersession list for ticket 36:
 - Ticket 23's Question still adds date keys to `IndexPolicy`. Its later input
   removes them unless the index consumes them.
 - Ticket 29 defines the group-class order (Civil, Instant, Period) but
-  leaves the mixed temporal value-sort key open. Ticket 36 receives the Q22
+  uses the total class order for the mixed temporal sort key (ticket 19 addendum). Ticket 36 receives the Q22
   outcome. It also uses `eom` as a relative keyword, although the current
   grammar defines a function.
 - The temporal survey and `reverification.md` predate the translator move.
@@ -1060,9 +1060,7 @@ The temporal architecture splits responsibilities across four boundaries:
     - **Invariant owner**: `config` and `temporal`.
 
 32. **Q32 — Opt-in key for filename date extraction**: **Decided** (Choice:
-    replace `filename_year_prefix` bool with
-    `filename_date = "off" | "basename" | "prefix"` across all `[date]` periodic
-    formats).
+    add `filename_date = "off" | "basename" | "prefix"` across all `[date]` periodic formats. The default is `prefix`, which matches today's behavior. No `filename_year_prefix` key exists in source, and nothing has shipped, so no migration applies).
     - **Reason**: The three-state enum avoids prefix-versus-basename naming
       contradictions and protects non-date stems like `2019 budgets.md` when set
       to `"basename"`.
@@ -1113,8 +1111,7 @@ The temporal architecture splits responsibilities across four boundaries:
   `&TemporalFrame` migration.
 - Cross-class `Ord` on `DateTimeValue`: remove in favor of Option D projection
   and mixed sort key.
-- `filename_year_prefix` config key: replace with
-  `filename_date = "off" | "basename" | "prefix"`.
+- `filename_year_prefix`: this key never existed. Add `filename_date = "off" | "basename" | "prefix"` with default `prefix`.
 - `speedate` (plus `lexical-parse-float` and `strum` if unused): keep until the
   prototype benchmark in Gate 4 decides removal.
 
@@ -1151,3 +1148,10 @@ The temporal architecture splits responsibilities across four boundaries:
    zone-free temporal pushdown mapping as `Exact`.
 10. Update `src/temporal/GLOSSARY.md` at cutover with exact, caveat, and
     undefined arithmetic lists.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Week start (G13).** After the global and local merge, reject a custom
+  week start other than Monday or Sunday when no minimum days value exists.

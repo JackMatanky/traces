@@ -239,6 +239,10 @@ The specification must confirm them.
   machine zone (cache format change).
 - Inline fields can be `DateTime`.
 - `NaN` becomes `Null`.
+- Ticket 16 names these two changes and the civil datetime as approved parser
+  exceptions. Each needs a conformance case. Before sign-off, count the values
+  that change in the 3001-note test vault. If the count is large, drop inline
+  datetime recognition first.
 - `Link` equality ignores display and embed.
 - String sorting is Unicode-collated and natural.
 - `List` and `Object` sort last, not first.
@@ -350,3 +354,14 @@ does not test adaptive literals or interval semantics. The fileclass validator
 behaves differently (`src/fields/validate.ts`) [V]. A number field accepts any
 string `Number()` can parse. A boolean field accepts `"true"` and `"false"`.
 This ticket's classification rule avoids that lenient behavior.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Sort order (F01).** Sorts and top-k use a total class order: civil,
+  then instant, then period. Pinned-zone mixed comparison serves filters only.
+- **Period values (F02).** Ticket 30 puts precision on `NoteFieldValue::Date`.
+  A period field is a date value with coarse precision.
+- **Coarse equality (C13).** A coarse literal against a point field means
+  membership. Two values of equal precision compare exactly.

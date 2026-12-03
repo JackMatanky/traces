@@ -334,7 +334,7 @@ Alternatives considered, with the reason to reject each:
   the same key. A frontmatter `null` still wins.
 - One value is a scalar. Several values are a list. This rule covers note fields
   and item fields. Each element is classified once at parse time (ticket 19).
-- Ticket 29 adds a list-membership operation. Equality across a list and a
+- Ticket 29 adds list membership through the existing `contains` operator. Define element-wise literal adaptation and null behavior. Equality across a list and a
   scalar stays false (ticket 19).
 - The effective accessor does not feed the schema check. The check stays
   frontmatter-only (ticket 20).

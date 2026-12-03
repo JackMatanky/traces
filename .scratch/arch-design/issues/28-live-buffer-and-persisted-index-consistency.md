@@ -493,7 +493,7 @@ Rule:
 - `QuerySet` and `GroupedQuerySet` read one pinned generation. They know
   nothing about buffers. The plan sees "any pinned generation" (the ticket 29
   seam). The enum row is not adopted.
-- A request selects its generation before it pins the triple for execution.
+- A request selects its generation before it pins the generation id for execution.
   The pin never changes. Position selection also checks the document session
   and received version (Group 3).
 - Coherence rule. An open buffer replaces the base note facts for its path.
@@ -671,8 +671,7 @@ Rule:
   Reject obsolete results before publication. Check diagnostics the same way.
 - A position request captures its document session and received version.
   Select a generation containing that exact parsed version before pinning it.
-- Selection can wait for relevant work or return `Stale`. The host chooses the
-  wait budget. A newer version never silently replaces the requested version.
+- Selection waits up to 250 ms for relevant work, then returns `Stale`. A newer version never silently replaces the requested version.
 - Once execution starts, the request never changes its generation pin.
 - `Stale` is a core outcome. The host maps it to its protocol code.
   `ContentModified` is an LSP term and does not belong in core.
@@ -737,7 +736,7 @@ Rule:
 - Failed, incomplete or discarded scans release nothing. A no-change scan can
   prove the entry without publishing a new persisted revision.
 - Failed persistence does not prevent proof when the validated in-memory base
-  is installed. Schedule an eligible validation for every pending proof.
+  is installed. The next admission runs the eligible validation for each pending proof. No timer wakes it.
 - The row need not equal the snapshot. Disk wins after the buffer closes.
 - Remove the early `Note`-equality shortcut. Equal parsed facts do not prove
   equal byte size, text or parse notices.
@@ -1017,7 +1016,7 @@ the single-machine tier of ticket 16. Ticket 36 owns the adoption blockers.
 | S5 Rename | The overlay stays keyed by the client URI. The watcher rename affects the disk only. A duplicate row or a ghost row shows until close, with one notice. Inbound links re-resolve on the base. Positions stay invalid. | Group 5 (rename) and ticket 23 (positions) |
 | S6 External edit of an open file | The buffer stays truth. Give one notice for each document and divergence kind. After close, pending saved snapshots end at the atomic proof transition. Discard unknown unsaved replacements under Group 4. Ticket 34 owns notice text. | Groups 4 and 6 |
 | S7 Edit during a request | Select the exact document session and received version before pinning a position request. Wait within host policy or return `Stale`. Never repin during execution or silently use another version. Non-position requests can pin the current published generation immediately. | Groups 2 and 3 |
-| S8 Replay revision | The replay advances the revision. The owner discards in-flight derived work. It rebuilds the derived generation from the new base and re-attaches the buffers by URI. The result names the new triple. | Group 2 (one owner), Group 7 and the generation pair |
+| S8 Replay revision | The replay advances the revision. The owner discards in-flight derived work. It rebuilds the derived generation from the new base and re-attaches the buffers by URI. The result names the new `generation_id` and the base pair. | Group 2 (one owner), Group 7 and the generation pair |
 | S9 Two processes | redb rejects a second writer at open. The host holds the store only during a refresh and a persist. The terminal waits or parses fresh. Each side reports its own result. The overlay never enters the store. Two hosts keep independent overlays. | Group 9 |
 
 ### The generation pair and the revision rule
@@ -1025,9 +1024,7 @@ the single-machine tier of ticket 16. Ticket 36 owns the adoption blockers.
 - The base pair is (incarnation, revision) (ticket 25). Every commit advances
   the revision (ticket 24). A replay advances the revision (ticket 27). A
   `cp -R` fork changes the incarnation (ticket 32).
-- A result that reads a derived generation names three values: the base
-  incarnation, the base revision and `derived_id`. A result without an overlay
-  has `derived_id` 0. It names the base pair, as before.
+- A result names its `generation_id` and reports the base pair (incarnation, revision) as provenance (final-review addendum below).
 - A buffer edit changes `derived_id` only. It never changes the base revision.
 - `derived_id` is a process-wide monotonic `u64`. The value 0 means "no
   overlay". The value is never reused. A close of all buffers does not reset
@@ -1312,7 +1309,7 @@ Locations are the working tree on 2026-11-15.
 | Resolver reuse | `is_paths_unchanged` in `src/index/refresh.rs` | Reuse an immutable resolver component when paths stay unchanged. A new base still invalidates the private context. | Ticket 25 |
 | Admission predicate | `scan` in `src/index/service.rs` and `is_ignored_dir` in `src/env_vars.rs` | Shared lexical admission plus existing-node checks. A new final component needs an admitted parent. | Ticket 32, ticket 33 |
 | Store lifecycle | `IndexStore::open` in `src/index/refresh.rs` and `src/index/service.rs` | The host opens the store only for a refresh and a persist. The overlay reads memory. | Ticket 24, ticket 25, ticket 33 |
-| Generation pair | None. `src/` has no `incarnation` and no `revision` (grep finds no match). | The base pair in `meta` plus a process-wide `derived_id`. Results name the triple. | Ticket 24, ticket 25 |
+| Generation pair | None. `src/` has no `incarnation` and no `revision` (grep finds no match). | The base pair in `meta` plus a host-local `generation_id`. Results name the `generation_id` and report the base pair as provenance. | Ticket 24, ticket 25 |
 | Buffer parse | None. `src/` has no `parse_with_doc` and no `NoteDoc`. | A public `parse_with_doc` for an unsaved buffer (ticket 23). | Ticket 23 |
 | Schema check | None. `src/` has no `check_note`. | The host calls `check_note(before, after)` on the debounced parse. | Ticket 20, ticket 33 |
 | Template index cache | The per-render `WorkspaceIndex` cache in `src/template/engine/cache.rs` and `src/template/engine/query.rs` | A template run inside a host reads the pinned derived generation. The cache must not outlive its generation. | Ticket 31, ticket 33 |
@@ -1325,7 +1322,7 @@ Not in code:
 - The derived generation, the pure `derive(base, current_buffers)` and the
   owner. The private resolution context and its lifecycle.
 - The URI mapping in `ProjectRoot` and the shared admission predicate.
-- The `derived_id` counter and the generation pair.
+- The `generation_id` counter and the base pair.
 - The scan certificate: proof time, atomic validation-and-install, and the 2 s
   margin.
 - The `Stale` outcome, the position selection and the single pin.
@@ -1364,3 +1361,23 @@ before adoption.
 
 [review-lsp]: https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/textDocument/didChange.md
 [review-ra]: https://rust-analyzer.github.io/book/contributing/architecture.html
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Clocks (W07).** The racy bit uses the wall clock against file mtime.
+  The proof gate uses the monotonic clock. For each proof path, read the
+  bytes and compare them. Do not use the stat shortcut.
+- **Scoped checks (W02).** A scoped check plans in-memory work only. A disk
+  commit and a proof certification need a complete snapshot check.
+- **Idle proofs (W03, G09).** No timer wakes a pending proof. The next
+  admission runs the eligible scan first.
+- **Publish point (W05, W06).** A non-position query uses the last published
+  view. A position query waits up to 250 ms, then returns `Stale`. The close
+  step installs the base, retires proved snapshots and publishes the matching
+  effective view in one fenced step.
+- **Base identity (W09, G10).** Allocate a host-local `generation_id` at every base install and every overlay
+  change. Memo keys and pins use only this id. It replaces the `derived_id`
+  value 0 case. A result reports the durable base pair as provenance and as
+  the write precondition.

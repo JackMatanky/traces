@@ -270,8 +270,7 @@ Decisions the maintainer made in this round:
 Confirmed decisions:
 
 - Settle the host staleness bound with downstream tickets 33 and 28.
-- Decouple ticket 26: crash recovery is a no-op refresh of uncommitted files (12
-  to 65 ms). The journal is an optional optimization that does not block this
+- Decouple ticket 26: the 12 to 65 ms figure is the old-layout no-change control, not a recovery time. Measure first fresh query, first usable store and first durable store after an interrupt. The journal is an optional optimization that does not block this
   ticket's invalidation rules.
 
 ### Store identity
@@ -304,7 +303,7 @@ transaction. They are not identity parts.
 The extractor fingerprint hashes two inputs:
 
 1. The resolved versions of the crates that feed persisted values:
-   `pulldown-cmark`, `logos`, `noyalib`, `jiff`, `speedate` and `postcard`.
+   `pulldown-cmark`, `logos`, `noyalib`, `jiff`, `speedate`, `winnow` and `postcard`.
    `build.rs` reads them from `Cargo.lock`. The build fails if a listed crate is
    missing. Whoever prunes a crate updates the list. Tickets 30 and 35 may prune
    `speedate` or `noyalib`.
@@ -443,17 +442,19 @@ Handoffs:
 
 Change-table rows for ticket 16:
 
-- A store from an older epoch rebuilds once on upgrade. A patch release that
-  changes no extractor output does not rebuild.
+- A store from an older epoch rebuilds once on upgrade. A patch release does not rebuild when the store identity and policy match. A changed dependency version changes the fingerprint.
 - A store from a higher epoch is a read miss with one stderr notice and exit
   0. It is no longer wiped.
 - `traces index` from an older binary replaces a newer store. It gives one
   stderr notice first.
-- A store from another platform family rebuilds.
+- A store under another canonical root is a fork and rebuilds.
 - The cache file name carries the engine tag.
 - `traces index --verify` is new.
 - On a held store, a read query falls back to a fresh parse and exits 0 instead
-  of 1.
+  of 1. Ticket 16 names this exception. It applies only when the fresh parse
+  completes and gives the same output as a normal fresh parse. The command
+  prints one stderr notice. Explicit `traces index` and parse failures keep
+  exit 1.
 - A transient `NotFound` during refresh retries the scan once.
 - Ticket 16 correction: see "Audit of all tickets".
 
@@ -573,6 +574,26 @@ amend this Answer. They do not reopen it. Observations carry [V].
   discarded scans prove nothing. Failed persistence does not invalidate an
   installed, validated in-memory base.
 - Test no-change scans, racy rows, failed publication, and a later terminal
-  edit. Ticket 33 wires the completion event and schedules pending validations.
+  edit. Ticket 33 wires the completion event. No timer wakes a pending proof. The next admission runs the eligible scan (ticket 28 addendum).
 - Staleness bound: ticket 28 states the overlay rules for a bound parameter.
   Ticket 33 sets the number.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Racy clock.** Name the wall clock in the racy rule. The margin stays
+  2 s. Git's alternative compares mtime with the store file's own mtime. It
+  fails when the store sits on another filesystem, so keep the wall clock.
+- **Repair and bypass (W14).** A read that holds writer admission repairs the
+  store quietly. A read that cannot get admission bypasses with one notice. A
+  read never writes a higher-epoch store. Explicit `traces index` replaces it
+  after one stderr notice, as the ticket 16 row says. It prints the notice before it replaces the store. If replacement fails, it prints the failure as well.
+- **Store phases (G11).** A read-open serves refresh planning. A write
+  transaction serves commit. A read transaction lives for one cold query or one refresh plan. A
+  published host generation holds none.
+- **Freshness row (C05).** A file with unchanged size, mtime and (on Unix)
+  ctime counts as unchanged outside the racy window. Windows has a gap that
+  `traces index --verify` covers. The restored-mtime canary changes to expect
+  detection on Unix. Call the field "inode change time" in text. The `ctime`
+  query alias means `created_at`.

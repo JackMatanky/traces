@@ -165,7 +165,7 @@ change production code.
 **Evidence:** the drift check found 289 changed files. Targeted checks found no
 new ticket conflict. The release CLI probe and a storage probe tested cache
 repair, staleness, and durability. The notes
-`.scratch/research/36-prep/notes.md`, `proposed-answer.md`, and
+`.scratch/arch-design/research/36-prep/notes.md`, `proposed-answer.md`, and
 `rust-precedents.md` hold the evidence.
 
 ### Question dispositions

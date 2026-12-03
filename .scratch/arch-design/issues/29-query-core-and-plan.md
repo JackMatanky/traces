@@ -971,16 +971,14 @@ generation:
   clause table for cached failures. Equal predicates with different origins do
   not share diagnostic errors.
 - The grouped memo also includes its field and direction.
-- Each result names `(incarnation, revision, derived_id)` within its host
-  lifetime. Cross-process consumers need a host-session identity as well.
+- Each result names its `generation_id` within its host lifetime and reports the base pair (incarnation, revision) as provenance. Cross-process consumers need a host-session identity as well.
 - Relative keywords (`today`, `eom`, ticket 30) bind to the pinned frame at plan
   time. A standalone query acquires a new frame. A render or request supplies
   its shared frame (ticket 21).
 - Every terminal returns or propagates a memoized typed error. The terminals are
   iteration, indexing, formatting and grouping. No terminal returns an empty
   result for a failure (tickets 21 and 31).
-- A corrupt required facet is a complete cache miss. The query falls back to a
-  fresh parse, exits 0 and prints one notice (ticket 24).
+- A corrupt required facet is a complete cache miss. The query repairs the store quietly when it holds writer admission. Otherwise it falls back to a fresh parse, exits 0 and prints one notice (tickets 24 and 25).
 
 Code made removable: the copy of `OnceLock` memo state in
 `#[derive(Clone)]` and the memo reset in `push`.
@@ -1263,7 +1261,7 @@ Probe code stays throwaway (`/tmp/traces-probe`, `/tmp/rt29-probe-src`). The
 | Group equality agrees with filter `==` within each grouping domain | The query core test suite |
 | `heading_escape` keeps every heading well formed | The output module |
 | Distinct counts and dedup use the pre-group ordinal | The query core |
-| The memo key is `(plan, frame, generation triple)` | The query core |
+| The memo key is `(plan, frame, generation_id)` | The query core |
 | The derived generation is always built from the current base | Ticket 28 |
 | Every atom carries `Option<Span>` and a clause id | The IR builder |
 | One notice per (document or path, kind) | Ticket 34 |
@@ -1376,8 +1374,7 @@ Their presence does not assert that each duty remains undone.
   family supersession.
 - Ticket 28:
   - The seam is "any pinned generation". `QuerySet` knows nothing about buffers.
-  - The memo key is `(plan, frame, generation triple)`. The triple holds the
-    base pair and the `derived_id`.
+  - The memo key is `(plan, frame, generation_id)`.
   - A new overlay state is a new derived generation. It gives rows that own
     `Arc<FileEntry>`.
   - A path-set change does ONE full re-resolve: 113.8 ms at 50k (about 173 ms
@@ -1491,7 +1488,7 @@ changes. The locations come from the code reads of the grilling session
 | Group key | `SortKey::from_value_ref` turns lists, objects, Tags and Inlinks into Null (`src/query/sort.rs`). | Recursive canonical keys and outer-list fan-out. Temporal subclasses: Civil, Instant, Period. | Ticket 19 |
 | Template `group_by` | Dispatch in `src/template/engine/query.rs`, and its test. | The object returns groups. Typed errors name the replacement. | Ticket 31 |
 | Lazy errors in minijinja | `get_value` returns `Option`. `enumerate` returns an `Enumerator` (`src/template/engine/query.rs`). | A fallible-terminal channel. | Ticket 31 |
-| Memo | `#[derive(Clone)]` copies `OnceLock` state. `push` resets it (`results.rs`). | Shared `Arc` memo keyed by `(plan, frame, generation triple)`. | Ticket 28 |
+| Memo | `#[derive(Clone)]` copies `OnceLock` state. `push` resets it (`results.rs`). | Shared `Arc` memo keyed by `(plan, frame, generation_id)`. | Ticket 28 |
 | CLI flags | `SortArgs` only (`src/cli/mod.rs`). `--count` only on `task` (`task.rs`). | A shared group args struct beside `SortArgs`. `--count` on `list` and `table`. | Ticket 33, ticket 35 |
 | Count and summary | `N page(s) from ROOT` (`src/cli/list.rs`, `table.rs`). `N task(s)` (`task.rs`). | `D page(s) in G group(s) from ROOT` under `--group-by`. | Change row 10 |
 | CLI synthesis | `TaskFilterArgs::status_filter` formats a string (`src/cli/task.rs`). `escape_default`. | Typed builder calls. | Ticket 33 |

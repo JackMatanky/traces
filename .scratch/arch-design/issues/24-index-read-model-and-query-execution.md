@@ -106,7 +106,7 @@ of topic D. Decide the facet split first.
 
 ### Compatibility rules
 
-- Index results must equal the results of a fresh parse. This rule is Frozen
+- Index results must equal the results of a fresh parse of the same validated source snapshot. This rule is Frozen
   (ticket 16).
 - The `index.redb` layout, the versioning, the refresh and the drift strategy
   are Free (ticket 16).
@@ -372,7 +372,7 @@ is in `research/24-prep/g-probe-results.md` and
   under these rules:
   - Do not bypass config trust or root validation. The CLI loads trusted config
     before a query (`src/cli/mod.rs`).
-  - A read query parses source files and prints one stderr cache notice. It
+  - A read query that cannot repair the store parses source files and prints one stderr cache notice. A read that holds writer admission repairs the store quietly (ticket 25). It
     succeeds only if the fresh parse and query succeed.
   - A host may publish a coherent updated in-memory generation after failed
     persistence only from a validated pinned base. It must not fetch unchanged
@@ -687,9 +687,7 @@ so it is not a measured fallback latency. The store layout and format epoch
 change within the Free envelope.
 
 Downstream tickets: 25 (freshness and format), 29 (plan and rows), 31
-(index-facing consumer), and 32 (path form). Also 32 (writer admission), 33
-(notice display), 34 (visibility), 27 (buffer overlay), and 26 (recovery
-journal).
+(index-facing consumer), and 32 (path form). Also 33 (writer admission), 34 (notice display), 35 (visibility), and 28 (buffer overlay).
 
 Fog: keep `CandidateTrie` and `indextree`. Split the store engine from the
 repository at the domain port. Class axes stay frontmatter-only.
@@ -710,7 +708,7 @@ changes. Locations are the working tree on 2026-11-02.
 | Totality of WorkspaceIndex | `WorkspaceIndex::assemble` in `src/index/entry.rs` builds partial index for `run_from_store` in `src/query/service.rs` | `WorkspaceIndex` stays total and sorted; cold CLI constructs `FileEntry` rows directly | Ticket 29 |
 | Release path-order check | Debug-only assertion in `SortedByPath::assumed_sorted` in `src/index/sort.rs` | Check path order in release builds at index build and store load boundaries | None |
 | Store transaction pinning | `read_batch` and `read_files_and_fingerprint` open separate read transactions in `src/index/store.rs` | Pin one read transaction across candidate selection, facet reads, and fingerprint verification | Ticket 25 |
-| Cache failure handling | `refresh` logs an alert in `src/index/mod.rs`; `refresh_store` returns `IndexError::Store` in `src/index/service.rs` | Unified cache miss: fallback to fresh parse and print one stderr notice; exit 0 on success | Ticket 16, Ticket 34 |
+| Cache failure handling | `refresh` logs an alert in `src/index/mod.rs`; `refresh_store` returns `IndexError::Store` in `src/index/service.rs` | Unified cache miss: a read that holds writer admission repairs quietly. Otherwise fall back to a fresh parse and print one stderr notice; exit 0 on success | Ticket 16, Ticket 34 |
 | Store lock lifecycle | `IndexStore::open` holds open database in `src/index/service.rs` | Host opens store only to commit write batches; reads come from pinned generation | Ticket 28, Ticket 33 |
 | Base generation check | `RefreshPlan::collect` reads fingerprint before scan without writer verification in `src/index/refresh.rs` | Transactional check compares base identity, revision, and fingerprint before committing delta | Ticket 25 |
 | Corrupted row policy | `read_batch` skips corrupt rows in `src/index/store.rs` | Corrupted or missing required facet triggers a complete cache miss rather than partial results | Ticket 25 |
@@ -766,3 +764,11 @@ amend this Answer. They do not reopen it. Measurements carry [V].
 - Candidates: a persisted-only candidate index cannot prune a derived query. A
   derived query scans its effective generation unless its candidate index
   includes every replacement and addition.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- Index results equal a fresh parse of the same validated source snapshot.
+  The metadata-based freshness contract in ticket 25 covers detection of
+  changed sources.

@@ -469,8 +469,7 @@ These sections are facts and open points. Treat them as fallible.
   latch. Each persist tries the write-open again. Crash recovery is a no-op
   refresh of the uncommitted files. An unwritable store can repeat the same work
   [H].
-- [Ticket 28](./28-live-buffer-and-persisted-index-consistency.md): a query
-  result names the generation pair, the incarnation and the revision. A replay
+- [Ticket 28](./28-live-buffer-and-persisted-index-consistency.md): a query result names its `generation_id` and reports the base pair (incarnation, revision) as provenance. A replay
   must change the revision.
 - Tickets 20 and 33 describe undo journals for agent writes. Ticket 22 describes
   one for `init`. They are different. They protect vault files. This journal

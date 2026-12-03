@@ -149,14 +149,17 @@ already derives `miette::Diagnostic`, so the ADR-0004 rule has a live
 exception. Tests pin exit 2 for every clap rule. `CliError::code` has about 42
 arms and the help match has about 13. `src/position.rs` already owns
 `ByteSpan`, `BytePos`, `SourceLine`, and `LineIndex`. A research proposal with
-the full stress test sits in `.scratch/research/34-prep/proposed-answer.md`.
+the full stress test sits in `.scratch/arch-design/research/34-prep/proposed-answer.md`.
 
 ### Decisions after the stress test
 
 - Exit codes (option A). Keep 0, 1, 2, and 130. Exit 1 means a failure or a
   note violation at reject severity. Exit 2 means an invalid invocation, an
   invalid configuration, or a broken schema. A diagnostic code and the JSON
-  report tell the cases apart. No Frozen item changes.
+  report tell the cases apart. Existing commands keep exit 1 for every config
+  and trust failure. The new `check` paths use exit 2 for invalid config or a
+  broken schema. The exit table must list each command and its status. Ticket
+  16 names the two approved exceptions.
 - ADR-0004 (option A). A new ADR supersedes the part that gives codes and help
   to the CLI. The CLI keeps `miette`, stderr layout, and process exit. ADR-0004
   keeps Command Outcome and User Abort.
@@ -193,7 +196,7 @@ uses `LineIndex` to build a line and column range.
 | Question | Answer |
 | --- | --- |
 | Who owns diagnostics | Libraries own the data. The CLI keeps `miette`, stderr layout, and the exit mapping. The 779 non-test lines of `src/cli/error.rs` shrink to CLI-only failures. |
-| Error enums | Keep typed enums for recovery decisions. Allow one public error enum for each module facade. Make helper errors private and chain them with `#[source]`. Merge a single-variant or never-matched enum into its parent. The `pub-tokens` baseline catches a new public error type. |
+| Error enums | Keep typed enums for recovery decisions. Allow one public error enum for each module facade. Make helper errors private and chain them with `#[source]`. Merge a single-variant or never-matched enum into its parent. Ticket 35 deletes the `pub-tokens` baseline. A review check catches a new public error type. |
 | `private_interfaces` | Remove all four suppressions. The wrapper `CliError` goes away. An error type in an outward result becomes `pub`. Ticket 35 sets the visibility. |
 | Schema diagnostics | Ticket 20's `Violation` maps to the envelope with a `Field` locator, a layer, an origin, and a field hint. Families are `schema.class.*` and `schema.global.*`. A broken schema is `schema.broken.*`, fails closed, and exits 2. A host policy maps each code to ignore, warn, or reject. |
 | minijinja span loss | A callback wraps its typed error as the source of the minijinja error. The render adapter reads `range()` and `template_source()` and builds a `DiagnosticSpan`. The typed cause adds related clause and atom spans. The error sink of ticket 31 carries swallowed failures to the end. |
@@ -269,3 +272,45 @@ Run each gate before cutover. An unrun gate is not a pass.
 - JSON: a golden file for `traces check --format json`.
 - Update the e2e asserts for renamed codes with the change table.
 - Audit the public error enums for callers that match their variants.
+
+## Addendum: schema and template checks (final review)
+
+Status: approved by the user. Nothing shipped, so no migration applies.
+
+- `traces check` gains two flags: `--schema` and `--template`. Each takes zero
+  or more paths. With no path, the flag covers all schemas or all templates in
+  the workspace. A path limits the check to that file.
+- `--schema` loads each schema file and reports its diagnostics. A broken
+  schema exits 2. A warning alone exits 0.
+- `--template` runs a static check and then a dry run. The static check is template compile (syntax) only. The dry run uses `WriteMode::DryRun` with the unattended
+  `DialogProvider` from ticket 33 A11. Dry run alone still runs `ui.*`
+  prompts. An unanswered prompt gives the diagnostic
+  `template.check.prompt_unanswered` and marks later content "not checked".
+  "Static" means template compile (syntax) only. Ticket 20's rejection of
+  frontmatter analysis stands.
+- Both flags use the same envelope, JSON report, host policy and exit codes as
+  note checks.
+- The LSP publishes the same diagnostics for schema and template files on
+  save, so the command and the editor agree.
+- Register the code `schema.select.duplicate`. Its default severity is warn.
+  A host policy can raise it to reject.
+
+### Surfacing rules for warnings
+
+- The CLI sink prints one stderr line for each distinct warning, once per run.
+- The LSP publishes the diagnostic on the schema file at the span of the second
+  entry. A related location points to the first entry.
+- The MCP sink adds the notice to the tool result.
+- The locator names the schema file and the entry, not the notes that use it.
+- A warning repeats only after a schema reload changes it. It stays active
+  while it is true.
+- The message names the entry that wins and the label that stays hidden.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- `traces index` prints its replacement notice before it replaces a store. If
+  replacement fails, it prints the failure instead.
+- A stale position query maps to LSP `ContentModified`. Do not use
+  `ServerCancelled` for requests that do not opt in.

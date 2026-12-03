@@ -95,8 +95,8 @@ scout claims as leads. [S] marks the claims that this ticket did not re-check.
 
 This section records the approved design. The implementation handoffs do not
 block design closure.
-See [the proposal](../../research/37-prep/proposed-answer.md) and
-[the stress test](../../research/37-prep/stress-test.md) for the evidence.
+See [the proposal](../research/37-prep/proposed-answer.md) and
+[the stress test](../research/37-prep/stress-test.md) for the evidence.
 
 1. Keep the schema format. Give schema construction one entry point. Return a
    complete bundle or broken schema diagnostics. Keep construction details
@@ -119,7 +119,7 @@ See [the proposal](../../research/37-prep/proposed-answer.md) and
    match. A path exclusion does not cancel a tag match. Use one compiled rule
    list for notes and queries. Test parity on the unreduced class set. The
    maintainer confirmed this rule. See
-   [the stress test](../../research/37-prep/stress-test.md) for the
+   [the stress test](../research/37-prep/stress-test.md) for the
    divergent test cases.
 8. Publish diagnostics and the admission decision as one host state. Read it
    once at admission. An older result cannot override a newer result. A failed
@@ -130,7 +130,7 @@ See [the proposal](../../research/37-prep/proposed-answer.md) and
 
 ### Implementation handoffs
 
-See [the handoff research](../../research/37-prep/handoff-options.md) for the
+See [the handoff research](../research/37-prep/handoff-options.md) for the
 alternatives and failure tests.
 
 **Template integration.** The host gives the engine the snapshot it selects at

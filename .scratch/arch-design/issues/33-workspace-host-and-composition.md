@@ -158,8 +158,8 @@ the selected rows (ticket 24). Gate: measure each rule.
 finishes its side effects. The exit code is the code of the command outcome, so
 `traces check | head` still exits 1 on violations. A `StdoutWriter` maps
 `ErrorKind::BrokenPipe` to a closed state and drops later writes. The lint
-`print_stdout` stays as the guard. Ticket 35 places the writer in the output
-module.
+`print_stdout` stays as the guard. Ticket 35 places the writer in the CLI
+crate. The output module in core writes to any `io::Write`.
 
 **Host rules:**
 
@@ -169,8 +169,7 @@ module.
 - The host opens the store for each persist and drops it. Persist work runs off
   the request path. A held handle would make every CLI process that touches the
   store fail while the host runs.
-- Revalidation follows demand and watcher events. An idle host runs no timer and
-  no walk. A watcher event names the changed paths, and the host revalidates
+- Revalidation follows demand and watcher events. An idle host runs no periodic timer and no periodic walk. The one midnight timer (B20) is the only exception. A watcher event names the changed paths, and the host revalidates
   only those paths.
 - Every tuning number lives in one `HostTuning` record. A `Clock` port and a
   file-system port let tests run without sleeps.
@@ -180,7 +179,7 @@ module.
 ### Decisions after the stress test
 
 - Exit code for violations (option A). Keep the frozen codes 0, 1, 2, and 130.
-  Schema errors exit 2, as ticket 34 allocates. Violations exit 1. A JSON report
+  Schema errors exit 2, as ticket 34 allocates. Rejected violations exit 1. Warnings and notices alone do not change the success status. A JSON report
   names the violation kind. No Frozen item changes.
 - Watcher dependency (option A). Add `notify` 9.0.0 in the first host crate,
   behind a `ChangeSource` port in core (ticket 35). Its
@@ -195,7 +194,7 @@ module.
 | Item | Disposition |
 | --- | --- |
 | A1. Host type | Decided. `WorkspaceHost` is the headless composition type. Private CLI helpers fail because three sites build `IndexerService` and none is testable alone. It lives in the composition module because ticket 22 says core holds no workspace object. |
-| A2. Schema loading | Decided. The CLI forwards the raw source and a lazy schema handle. The query service loads schemas only when the source names a class. Removable code: `has_classes` in the CLI. |
+| A2. Schema loading | Decided. The CLI forwards the raw source only. The host loads schemas once for each workspace epoch (final-review addendum). Removable code: `has_classes` in the CLI. |
 | A3. `IndexPolicy` | Decided. `WorkspaceHost::open` builds it once and passes it to the index and the template service. |
 | A4. Render composition | Decided. `WorkspaceHost::render` builds the `RenderInputs` record of ticket 31. |
 | A5. Scaffolding | Decided. The CLI prompts and passes plain data. A core use case plans and applies the scaffold. `WorkspaceHost` then calls `ConfigService::trust` under ticket 22's two conditions. A trust failure reports and does not roll back. |
@@ -209,18 +208,18 @@ module.
 | A13. Check use cases | Decided. `traces check` calls `check_note`. `index --verify` calls an index check use case. The CLI maps outcomes to exit codes under the exit-code decision above. Ticket 34 allocates them. |
 | A14. Temporal frame | Decided. The host builds one frame for each request, acquires the zone lazily, and supplies `DateConfig` from `Config`. |
 | B1. Held workspace | Decided. `HostRuntime` holds one workspace for each canonical root. It lives in the host layer, not in domain core. |
-| B2. Admission change | Decided. Admit again for each new request. On "changed", build a new workspace epoch. On an error, refuse new requests with `NotAdmitted` and the action `run traces trust`, and stop persists. Admitted requests finish with their own `Arc<Config>`. |
+| B2. Admission change | Decided. Admit again for each new request. On "changed", build a new workspace epoch. On an error, refuse new requests with `NotAdmitted` and a typed cause, and stop persists. A trust failure names the action `run traces trust`. Admitted requests finish with their own `Arc<Config>`. |
 | B3. Config appears or changes | Decided. A nearer config is a different workspace. The host reports one notice and does not re-root silently. A global config change shows in the stamp and follows B2. A host input change builds a new `ConfigService`. |
 | B4. Async bridge | Decided. The core stays synchronous. The host runs a message loop, one owner thread, one parse worker, and one persist worker. No async runtime enters core. `lsp-server` 0.10.0 is MIT or Apache-2.0 and has no async runtime. |
 | B5. Transport | Decided for the LSP, deferred for MCP. The LSP uses stdio. The MCP transport waits for a specified MCP host (B30). |
 | B6. Writer admission | Decided. A mutex in the workspace admits one persist. redb admits one writer across processes. On a busy store, retry after 50, 100, and 200 ms, then mark "persist deferred" and keep serving from memory. A cold CLI read retries twice within 100 ms, then parses fresh with one notice. |
 | B7. Owner | Decided. One owner thread serializes buffer changes, base publication, and replay. |
-| B8. Staleness bound | Decided. B is 2 s, which matches ticket 25's racy margin. Revalidation follows demand and watcher paths. A full walk runs only on overflow, watcher failure, or an unknown change, at most once for each B. The index needs a path-scoped revalidation, which ticket 35 places. Gate: measure on a real host. |
-| B9. Uncertain commit | Decided. Drop the handle and the plan. Keep serving the in-memory generation. The next persist reopens, validates the store against sources and base, then replays or rebuilds. |
+| B8. Staleness bound | Decided. B is 2 s, which matches ticket 25's racy margin. Revalidation follows demand and watcher paths. A full walk runs on overflow, watcher failure, or an unknown change, at most once for each B. A query also starts a background walk when the last full validation is older than B. It serves its pinned view with a typed `Stale` flag until the walk ends. A disk commit and a proof certification use a complete synchronous check. A scoped check never resets that age. The index needs a path-scoped revalidation, which ticket 35 places. Gate: measure on a real host. |
+| B9. Uncertain commit | Decided. Drop the handle and the plan. Keep serving the in-memory generation. The next persist reopens the store and classifies it as current, fit for an incremental replan, or in need of a rebuild. It replays only if a later ticket adopts a journal. |
 | B10. Higher epoch | Decided. Never write it. Serve from memory, or parse fresh with no generation. One notice for each session. |
 | B11. Heal outcomes | Decided. The outcomes are `Healed`, `Repeated(n)`, and `Failed(cause)`. A heal is quiet. Two heals within 60 s report `Repeated` once. A failure reports once. Ticket 34 maps them. |
 | B12. Parser settings | Decided. Build `Arc<ParserSettings>` once for each epoch. |
-| B13. Memory rule | Decided. A held generation retains about 41.8 MB at 50,000 notes in a synthetic probe. Hold at most three generations and at most two old pins. A third pin returns `Busy`. Set the redb cache to 64 MiB for each persist open. Gate: repeat on a real vault. |
+| B13. Memory rule | Decided. A held generation retains about 41.8 MB at 50,000 notes in a synthetic probe. Hold at most three generations and at most two old pins. At the cap, publication waits and coalesces, and a request that needs a third pin returns `Busy` after the wait bound. Set the redb cache to 64 MiB for each persist open. Gate: repeat on a real vault. |
 | B14. Overlay container | Decided. Per root, owned by the owner thread. It survives a workspace epoch. |
 | B15. Worker wiring | Decided. The owner applies every edit in order and never drops one. The channel holds 1,024 messages, and a full channel blocks the reader. The parse worker keeps one running job and one latest pending snapshot. At most 8 requests run at once and 64 may wait, then `Busy`. The wait budget for `Stale` is 250 ms. |
 | B16. Debounce | Decided. Debounce diagnostics and schema checks at 300 ms. Do not debounce parsing or publication. |
@@ -228,7 +227,7 @@ module.
 | B18. LSP re-push | Decided. After a publish, push diagnostics for each open document whose result changed. Ask pull clients to refresh. Map `Stale` to the LSP `ContentModified` code. |
 | B19. Watcher | Decided. Coalesce events in 100 ms windows into one signal that lists the changed paths. The signal never trusts content. A failed watcher falls back to polling on demand. |
 | B20. Midnight | Decided. The owner sets one timer for the next local midnight. On fire, or on the first request after a wake past the deadline, it builds a new frame and re-pushes date-dependent diagnostics. A zone change does the same. |
-| B21. Session identity | Decided. A random 128-bit `HostSessionId` at open. Outward results carry it with the generation triple. |
+| B21. Session identity | Decided. A random 128-bit `HostSessionId` at open. Outward results carry it with the `generation_id`. |
 | B22. Template render | Decided. A request captures the pinned derived generation at admission. Includes and imports share it. The per-render cache never outlives it. |
 | B23. URI mapping | Decided. `ProjectRoot` maps a client URI to a `RelativePath` once at `didOpen`. One predicate does the lexical and existing-node checks for scan, watcher, overlay, and template inspection. |
 | B24. F11 and TOCTOU | Decided. The admission predicate carries F11 and ticket 32's D10. Trust stays keyed by root. A `.traces` link stays only if its target is strictly inside the root. |
@@ -240,7 +239,7 @@ module.
 | B30. MCP edit ranges | Deferred. Edit ranges and `expect` guards wait for a specified MCP host. Ticket 17 treats MCP as likely, not committed. |
 | C1. Closed-pipe behavior | Decided. A closed stdout stops output. The command finishes its side effects. The exit code is the command outcome. A closed stdout with no failure exits 0 with no message. A stderr write error is ignored without a panic. |
 | C2. Mechanism | Decided. Use in-band `BrokenPipe` detection. A SIGPIPE reset needs `unsafe` code, which the crate denies, or an unstable flag, and it kills the process before side effects finish. |
-| C3. Placement | Decided. Ticket 35 places the writer in the output module. Every stdout site uses it. A test closes stdout for each command that prints. |
+| C3. Placement | Decided. Ticket 35 places `StdoutWriter` in the CLI crate. The core output module writes to any `io::Write`. Every stdout site uses it. A test closes stdout for each command that prints. |
 
 ### Cross-cutting rules
 
@@ -669,8 +668,7 @@ Exact handoffs, so that the grilling loses none of them:
   proof event, and the ban on a host-global resolver cache.
 - Ticket 28: this ticket bounds queued work and concurrent requests. The host
   chooses the wait budget for position selection.
-- Ticket 28: the generation triple (incarnation, revision, `derived_id`)
-  identifies derived state within one host lifetime only. An external
+- Ticket 28: the host-local `generation_id` identifies derived state within one host lifetime only. An external
   cross-process consumer also needs a host-session identity.
 - Ticket 28: a template run inside the host reads the pinned derived generation.
   The per-render `WorkspaceIndex` cache must not outlive its generation.
@@ -689,7 +687,7 @@ Exact handoffs, so that the grilling loses none of them:
 - Ticket 29: the CLI flags row (`--group-by`, `--count` on `list` and `table`)
   goes to tickets 33 and 35. The CLI synthesis row
   (`TaskFilterArgs::status_filter` in `src/cli/task.rs`) goes to this ticket.
-- Ticket 29: the memo key is `(plan, frame, generation triple)`. The memo
+- Ticket 29: the memo key is `(plan, frame, generation_id)`. The memo
   belongs to its immutable query family.
 - Ticket 29: the worker that builds the derived generation belongs to this
   ticket.
@@ -831,3 +829,32 @@ Checked on `cf6d79bd`. Cite symbols, not lines.
 
 The source code and earlier Answers differ by design. This review does not
 implement a host or select a transport.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Admission record (G01, G02, G03).** The owner publishes one admission
+  record. It holds the config epoch, the base id, the schema state and the
+  frame. A request pins that record. During an epoch change, a request waits
+  for the new record. After a bound, it gets `Busy`. The bound has no value
+  yet. Name it in the gate list.
+- `Changed` means the verified inputs differ. Untrusted bytes or a revoked
+  grant give `NotAdmitted` with the trust action. A verified change builds a
+  new epoch, and the triggering request waits for it.
+- The config service samples the global config stamp in the same admission
+  step as the local file. Appearance, disappearance and change start a new
+  epoch. A read error gives `NotAdmitted` with a typed cause.
+- **Schema loading (A2).** Load schemas once for each workspace epoch, as
+  ticket 31 decides. A broken bundle fails checks and class queries. Schema-free
+  queries run. The CLI forwards the raw source only.
+- **Pin cap (B10).** Count distinct retained generations. Requests have their
+  own cap. At the generation cap, publication waits and coalesces. It never
+  revokes a pin. A lazy result set holds its generation until it drops, and the cap counts it.
+  The host API returns only materialized values. A gate fails if a host
+  operation returns a lazy set.
+- **Render and write.** Keep `render` and `write` internal to the host. The
+  host exposes the checked operation. A public `write` could skip the check.
+- **Shared admission predicate.** Share native validation and confinement
+  only. Scan, watcher and overlay apply scan eligibility. A confined
+  inspection can name the project root.

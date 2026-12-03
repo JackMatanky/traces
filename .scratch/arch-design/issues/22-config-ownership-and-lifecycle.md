@@ -272,8 +272,9 @@ Each sub-question kept "keep as is" as an option.
 ### Change-table rows for the spec
 
 1. `traces trust <dir without config>` becomes an error. It points to `traces
-   init`. The exit code changes from 0 to 1. Ticket 16 freezes exit codes, so
-   the spec needs an explicit row.
+   init`. The exit code changes from 0 to 1. Ticket 16 now names this as an
+   approved exception. Replace the old test with a test of the new exit and
+   its hint.
 2. `MissingBaseline` and the root-only `trust --show` state are removed.
 3. A relative path variable becomes an error.
 4. The index fingerprint format changes. The index rebuilds one time.
@@ -281,7 +282,7 @@ Each sub-question kept "keep as is" as an option.
 6. The code reads `TRACES_IGNORED_DIRS` as an OS string. A non-Unicode value is
    no longer dropped.
 
-The Trust Store layout does not change. Existing grants stay valid.
+The Trust Store layout does not change. Existing config grants stay valid. A legacy root-only grant becomes Untrusted when a config appears.
 
 ### Independence for the spec
 
@@ -332,3 +333,11 @@ The Trust Store layout does not change. Existing grants stay valid.
 - [Reconciliation](./36-reconcile-decisions-and-audit-coverage.md): Test the
   `IndexPolicy` boundary again. Test the shared ignore value between trust
   discovery and the index walker.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- The `traces init` hint goes to stderr. Init keeps exit 0.
+- A legacy root-only grant becomes Untrusted when a config appears. The user
+  runs `traces trust`. Existing config grants stay valid.

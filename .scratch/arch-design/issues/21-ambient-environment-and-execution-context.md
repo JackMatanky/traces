@@ -97,19 +97,16 @@ fallback is revised, pending reconciliation before implementation.
   cross-process coordination, canonical path identity and store locking. A
   registry key cannot isolate two sessions that share `.traces/index.redb`.
 - Check the hash of local config before parsing it, as ticket 16 requires. At
-  request admission, a held workspace rechecks local trust and content. Reject
-  changed or revoked local config instead of using the old parsed value. An
+  request admission, a held workspace rechecks local trust and content. Reject a Stale, Untrusted or revoked local config instead of using the old parsed value. A trusted config with a new digest builds a new epoch (ticket 33 B2). An
   admitted request keeps its immutable generation and may finish. A watcher only
   signals the need for possible revalidation. Global config has a different
   freshness path. It does not use the local trust gate. Immediate cancellation
   and privileged-write commit checks remain separate host-policy questions.
-- A query service owns a source of evaluation frames, not one frozen frame. For
-  each operation, sample one `now` and one week rule. Get the system-local zone
+- A query service owns a source of evaluation frames, not one frozen frame. For each standalone operation, sample one `now` and one week rule. A hosted or nested call receives the admission frame. Get the system-local zone
   only when needed. Pin that zone resolution, including a failure, for the
   operation. One standalone query, one template render with nested queries, or
   one LSP request shares one frame.
-- Resolve a reusable expression again for a subsequent operation. A lazy result
-  set keeps its creator's resolved plan and frame after the operation. A
+- Resolve a reusable expression again for a subsequent operation. A lazy result set keeps its creator's resolved plan, frame and generation after the operation, until it drops. A
   render-scoped state extension alone cannot supply a frame once that state is
   gone.
 - Resolve relative expressions and constant operands once. The evaluator must
@@ -154,7 +151,7 @@ fallback is revised, pending reconciliation before implementation.
   use period membership for sorting. Exclude the next day's start from period
   literal upper bounds on instants. This removes ticket 19's adjacent-day
   overlap.
-- `file.date` holds a filename-derived `CalendarPeriod`. Return `Null` if the
+- `file.date` holds a filename-derived date value with coarse precision (ticket 30). Return `Null` if the
   filename has no recognized prefix. Never read creation time or fall back to
   `file.cdate` for `file.date`. Remove the old `file.day` name and its
   filename-or-creation hybrid. Do not silently assign the old name a new
@@ -312,3 +309,13 @@ describe running code and must not claim this redesign has already landed. See
 [ticket 19's glossary TODOs](./19-coercion-and-comparison-policy.md#todos).
 Reconcile the accepted ADR-0003 fallback wording at implementation time without
 altering its selection-by-position ruling.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- Only a standalone operation samples a frame. A hosted or nested call
+  receives the admission frame.
+- The frame gets the system zone on first use and memoizes it. A lazy result
+  keeps its frame and plan, as decided above. The host API returns only
+  materialized values, so no lazy set leaves a request.

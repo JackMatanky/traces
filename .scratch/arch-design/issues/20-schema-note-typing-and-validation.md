@@ -84,8 +84,7 @@ inputs, and they do not hold a context object.
   violations in deterministic field order, without spans or severity.
 - The runtime value type (today `NoteFieldValue`) sits below both `schema` and
   `note`. Schema literals remain a separate type (ticket 18). Ticket 35 decides
-  its exact placement. At check time, parse select values that name links with
-  the root `Link` wikilink parser (ticket 18). Compare them with ticket 19's
+  its exact placement. At check time, parse select values that name links with the root `Link` parser for every link kind (ticket 18, final-review addendum). Compare them with ticket 19's
   Link equality, not the query binder's adaptive-literal rule. Do not
   re-implement link equality in the schema checker.
 - `check` returns kind mismatch, not in select set, out of range, `step`
@@ -93,7 +92,7 @@ inputs, and they do not hold a context object.
   unknown fields with an optional `closest` match. Hosts filter them. Each
   violation carries its layer (`class` or `global`), `origin` and a `hint` from
   the field's `description`. This lets an agent correct its input. Class
-  resolution adds unknown class and `schema.class-conflict`. The app layer adds
+  resolution adds unknown class and `schema.class.conflict`. The app layer adds
   link target missing or wrong class. For expected sets, return the count and a
   truncated flag, with only the closest few using `strsim`.
 - Tier-2 `file` checks: the check exposes folder, extension and class
@@ -110,7 +109,7 @@ inputs, and they do not hold a context object.
     cannot conflict with its descendant.
   - Compare unrelated classes without regard to order. Identical declarations,
     including those shared through `$ref`, do not conflict. Differing
-    declarations produce one `schema.class-conflict` per note and class set.
+    declarations produce one `schema.class.conflict` per note and class set.
     Skip value checks on the conflicting field, but check `required` and `multi`
     arity if either class declares them.
   - Report colliding sibling parents without a child redefinition in the same
@@ -163,8 +162,7 @@ class set and counts as a class change (see the guardrail). Ticket 29 owns
 optimisation and benchmarking of path-binding queries. The `Path` atom scans all
 paths today.
 
-**Class hierarchy as data replaces `FileClassExpander`:** `schema` produces a
-plain hierarchy keyed by one normalising `ClassName` (the index stores
+**Class hierarchy as data replaces `FileClassExpander`:** The vocabulary layer holds a plain hierarchy keyed by one normalising `ClassName`; the host builds it and `schema` and `query` read it (the index stores
 lowercase). The app layer passes it to the query service. Return unknown classes
 as data, not as a logging side effect. Hosts replace the snapshot wholesale when
 schemas change. Delete the trait, crate-root `src/file_class_expander.rs`, the
@@ -183,8 +181,7 @@ owning module of the hierarchy type.
 
 **Template boundary:** The app layer checks the rendered note between `render()`
 and `write()` and reports advisory violations. It parses rendered frontmatter
-with the note parser, resolves the class and runs the same check. Skip the check
-if the render has no frontmatter or class. Warn on stderr in interactive use.
+with the note parser, resolves the class and runs the same check. Run the check when any layer, including the global layer, resolves. Skip it only when the render has no frontmatter. Warn on stderr in interactive use.
 Run the check under `--dry-run`. Return structured output under MCP. Reject
 schema-driven prompts (ADR-0006 still keeps the schema as a source of values)
 and static template analysis (frontmatter is raw text to the template AST).
@@ -275,8 +272,7 @@ protocol types.
 `traces check` uses separate exit codes for a broken schema and note violations.
 A broken schema must not read as "notes are fine". Notes with no class, no
 binding and no global field are unvalidated. MCP create tools should demand a
-class or bound location. Under `--dry-run`, the template check has no output
-path, so path bindings do not apply.
+class or bound location. Ticket 31 supersedes this. The final planned path after collision handling governs preview, check, dry run and write.
 
 Rejected as a design basis or default:
 
@@ -515,3 +511,33 @@ research 13 and 14):
   `builds_section_tree_with_levels_and_keeps_prefixed_frontmatter`.
 - Fileclass has 28 field types in its AST (22 take input), not 26.
 - Its documented binding priority does not match its code.
+
+## Addendum: duplicate select options (final review)
+
+Status: approved by the user.
+
+- Two select options that compare equal as Links stay valid. Both entries
+  accept the same values.
+- Metadata lookup returns the first entry in file order. The template `schema`
+  helper exposes an `ambiguous` flag for that entry.
+- Schema construction emits the warning `schema.select.duplicate`. Ticket 34
+  owns the code, the severity policy and the surfacing rules.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Check guard (F11).** The field check runs when any layer resolves,
+  including the global layer. It does not depend on a class field. Outline
+  validation has its own guard.
+- **Explicit classes (F13).** Keep all known explicit classes. Any known
+  explicit class suppresses bound defaults. Report unknown entries apart.
+- **Class conflict code (C15).** The external code is `schema.class.conflict`.
+  Ticket 34 owns the registry.
+- **Schema format tier (C09).** The schema format is Migratable. Nothing
+  shipped, so it needs no migration rows. List `description`, `[binding]`, the
+  global layer and values-file reads in the change ledger.
+- **Select links (F07).** The select checker parses option text with the root
+  `Link` parser. It compares by folded target plus subpath. A Markdown link and
+  a wikilink to one target compare equal. Do not use derived `Eq` on `Link`,
+  because it includes text and kind.

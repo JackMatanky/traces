@@ -367,8 +367,7 @@ Treat a failed redb commit as an uncertain outcome:
 ## C. Correctness and platforms
 
 - Compare every recovered query against a trusted fresh parse.
-- Change the revision at a replay. Each query result names the incarnation and
-  the revision. Ticket 28 sets the generation pair.
+- Change the revision at a replay. Each query result names its `generation_id` and reports the base pair (incarnation, revision) as provenance. Ticket 28 sets the identity.
 - Cover all facets and range keys. Reject partial or mixed-policy data.
 - Exclude everything under `.traces/` from the source scan. Ticket 25 sets this
   rule.

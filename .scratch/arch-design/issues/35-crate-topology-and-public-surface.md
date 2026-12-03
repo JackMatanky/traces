@@ -182,8 +182,8 @@ approved option A for all five choices in "Decisions after the stress test".
 against core after one mechanical change. A CLI edit rebuilt in 0.7 s in dev
 and 31.9 s in release, and the release binary kept its size. Probes covered
 feature unification, workspace lints, a test crate that depends on core, and
-`cargo install` from a tag. The notes `.scratch/research/35-prep/notes.md` and
-the proposal `.scratch/research/35-prep/proposed-answer.md` hold the 19 stress
+`cargo install` from a tag. The notes `.scratch/arch-design/research/35-prep/notes.md` and
+the proposal `.scratch/arch-design/research/35-prep/proposed-answer.md` hold the 19 stress
 test findings, the conventions table, and the measurements. They are research
 files, not repository code.
 
@@ -290,8 +290,10 @@ fuzz/                         separate workspace, uses core + internals
 5. `template` may import engines. No engine imports `template`.
 6. No domain module imports `config`. The `host` module projects `Config` into
    parser input, `IndexPolicy`, and template settings.
-7. Only the `host` and `dialog` modules and the `path` I/O types touch the
-   operating system. The ambient-free lint covers the rest.
+7. No module discovers ambient state (clock, environment, cwd). Only the
+   `host` and `dialog` modules, the `path` I/O types, and the authorized
+   adapters (the redb index file, select-file reads, the template I/O seam and the `config` state-home adapter) touch the operating
+   system. The ambient-free lint covers the rest.
 8. The CLI imports only the public API of core.
 9. `traces-test-support` imports no Traces crate.
 
@@ -406,8 +408,9 @@ it (S15).
 
 ### Order of the work
 
-1. Move `cli` out. The prototype shows this is mechanical. It proves the public
-   API of core.
+1. Build one vertical slice inside the single package first (ticket 36,
+   dependency sequence). Move `cli` out last. The prototype shows the move is
+   mechanical. It proves the public API of core.
 2. Create `traces-test-support`. Move the tests, benches, and fixtures.
 3. Replace the baselines.
 4. Create the LSP crate when the LSP starts, then the MCP crate.
@@ -433,9 +436,24 @@ Run each gate before cutover. Do not claim that an unrun gate passes.
 
 - Measure the marginal binary size of `icu_collator` inside Traces.
 - Run `cargo public-api -p traces-core` and compare it with the budget.
-- Confirm that `cargo install --locked --git ... traces-cli` works on the real
+- Confirm that the advertised install line (`cargo install --locked --path crates/traces-cli`) works on the real
   workspace.
 - Confirm that the CLI crate does not enable `internals`.
 - Measure the CLI import list after ticket 33 lands.
 - Update the mise tasks, `hk.pkl`, CI workflows, coverage, mutation, and fuzz
   paths.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Rule 7.** Named adapters touch the operating system with paths their
+  caller gives them. The list is: `host`, `dialog`, the `path` I/O types, the
+  redb index adapter, the select-file reader, the template I/O seam and the
+  `config` state-home adapter.
+- **Hierarchy type (BND-04).** Put a plain `ClassName` and hierarchy type in
+  the vocabulary layer. `schema` and `query` both read it. The host builds it.
+- **Diagnostic locator (BND-06).** `diag` stores a path locator as an owned
+  canonical string. This keeps `diag` in the foundation layer.
+- **Heading input (BND-07).** Ticket 38 is advisory. Name the heading DTO home
+  when that work starts.

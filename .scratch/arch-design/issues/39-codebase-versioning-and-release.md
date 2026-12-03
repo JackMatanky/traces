@@ -296,13 +296,15 @@ after the stress test".
 **Evidence:** a prototype of the check, `release_check.sh`, passes 12 scenarios
 in its self-test. It also runs clean on this repository. A tested `cliff.toml`
 reads all 2,655 non-merge commits in 0.25 s and skips none. Both files sit in
-`.scratch/research/39-prep/`. They are prototypes, not repository code.
+`.scratch/arch-design/research/39-prep/`. They are prototypes, not repository code.
 
 ### Decisions after the stress test
 
 - Install channel (option A). Install from a Git tag with
-  `cargo install --locked --git <repository> --tag vX.Y.Z traces-cli`. The CLI
-  package is `traces-cli` and its binary is `traces` (ticket 35). The name
+  `cargo install --locked --git <repository> --tag vX.Y.Z traces-cli` after the split, or `... traces` before it. The CLI
+  package is `traces-cli` after the split and its binary is `traces` (ticket 35).
+  Before the split, the root package is `traces`, so the install command applies
+  only after the split. The name
   `traces` belongs to another project on crates.io, so a registry release
   would need a rename.
 - Tag convenience (option A). Add `release:tag` next to `release:check`. It
@@ -326,7 +328,7 @@ reads all 2,655 non-merge commits in 0.25 s and skips none. Both files sit in
 | 8. Changelog | Decided. Adopt `git-cliff`. Setting `filter_unconventional = false` sends commits that are not Conventional Commits to an "Other" group. The notes go into the tag message. Revisit `release-plz` when the crate goes to a registry. |
 | 9. Developer label | Decided. Keep `CARGO_PKG_VERSION`. Add no `git describe` and no `build.rs` for the label, because it would rebuild the crate on every commit. `--version` stays `traces <version>`, so the e2e test needs no edit. |
 | 10. Store "written-by" field | Decided. Use the plain `CARGO_PKG_VERSION`. It is a label only. No comparison reads it, and a commit never changes it. |
-| 11. Install line | Decided. Add `README.md` with the install line, and add a `LICENSE` file that matches the manifest licence. This also fixes `cargo package`, which fails today. Use `cargo install --locked --path .` for a local build. |
+| 11. Install line | Decided. Add `README.md` with the install line, and add a `LICENSE` file that matches the manifest licence. This also fixes `cargo package`, which fails today. Use `cargo install --locked --path .` before the split and `cargo install --locked --path crates/traces-cli` after it. |
 | 12. `cargo-semver-checks` | Decided. Defer. The library surface is Free and no crate depends on it. Revisit with the first external dependent. |
 
 ### Tool survey
@@ -376,10 +378,21 @@ Run these before the first release. Do not claim that an unrun gate passes.
 
 - Run `release_check_selftest.sh` in CI. A CI job that runs the check needs
   `fetch-depth: 0`.
-- Test `cargo install --locked --git <repository> --tag vX.Y.Z traces` from a
+- Test the advertised install line (`traces` before the split, `traces-cli` after it) from a
   clean directory and run `traces --version`. The effect of `--locked` there
   stays untested.
-- Run `cargo package --list` and confirm that it exits 0.
+- Run `cargo package --list` (`cargo package -p traces-cli --list` after the split) and confirm that it exits 0.
 - Test the `release:tag` task on a scratch repository.
 - Add `git-cliff` to `mise.toml` and `mise.lock`, and run
   `mise install --locked`.
+
+## Addendum: final-review amendments
+
+Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+
+- **Install lines (C18, C19).** Each tag advertises the install command that
+  the tag supports. Before the split, the package is `traces`. After the
+  split, use `cargo install --locked --path crates/traces-cli` and
+  `cargo package -p traces-cli --list`. The gate tests the advertised line.
+- **Bump rule (C21).** A crate-list change follows the normal next-release
+  rule. A change-table row means a minor bump. The check enforces order only.
