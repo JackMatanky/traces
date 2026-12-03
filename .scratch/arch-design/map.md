@@ -628,6 +628,12 @@ redesign. It ends at hand-off to specification.
   result. Measure descendant storage separately from direct edges before
   changing the layout.
 
+- [Final review](./research/final-review/README.md): the human signed off on
+  the ticket edits and the gate list. The map is ready for `to-spec`. The
+  review resolved the 60 audited blockers and the conflicts A1 to A9. It lists
+  12 implementation gates in `handoff.md`. Wait bound, LSP restart target and
+  collation limit stay empty until a first measurement.
+
 ## Not yet specified
 
 - **Note parser internals**: graduated. [Ticket
