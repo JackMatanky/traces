@@ -49,6 +49,7 @@ cargo-deny = "latest"
 # Verus CLI. It needs the rustup toolchain 1.100.0. Verus picks that toolchain
 # itself, so the project RUSTUP_TOOLCHAIN does not conflict. `mise install`
 # prints a harmless linux-arm64 resolution warning; macOS installs work.
+"cargo:verusfmt" = "0.7.4"
 "github:verus-lang/verus" = "release-0.2026.11.29.f823b28"
 
 # -- Dev Experience --
@@ -439,7 +440,7 @@ exec "${cmd[@]}"
 # ------------------------------------------------------------- #
 
 [tasks.fmt]
-description = "Format all Rust code (nightly)"
+description = "Format all Rust code (nightly); verusfmt for Verus proof files"
 alias = "f"
 extends = "gate:never-skip"
 usage = 'flag "--check" help="Check formatting without modifying files"'
@@ -450,6 +451,21 @@ set -euo pipefail
 declare -a args=(--all)
 [[ "${usage_check:-false}" == "true" ]] && args+=(-- --check)
 cargo fmt "${args[@]}"
+
+# Verus proof files: verusfmt understands the verus! macro; cargo fmt does not.
+# Missing verusfmt does not fail the task until proof files exist.
+verus_files=$(grep -rl --include='*.rs' 'verus!' src tests benches examples 2>/dev/null || true)
+if [ -n "$verus_files" ]; then
+  if command -v verusfmt >/dev/null 2>&1; then
+    if [[ "${usage_check:-false}" == "true" ]]; then
+      verusfmt --check $verus_files
+    else
+      verusfmt $verus_files
+    fi
+  else
+    echo "warning: verusfmt not found; run 'mise x verusfmt -- verusfmt' or 'cargo install verusfmt --locked'" >&2
+  fi
+fi
 '''
 
 [tasks."audit:deny"]

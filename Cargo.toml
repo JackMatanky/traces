@@ -148,6 +148,7 @@ toml = "1.1.6"
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
 unicode-width = "0.2.2"
 uuid = { version = "1.26.1", features = ["v4"] }
+vstd = "=0.0.0-2026-11-29-0413"
 walkdir = "2.5.0"
 winnow = "1.0.4"
 
