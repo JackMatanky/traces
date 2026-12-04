@@ -41,6 +41,12 @@ cargo-deny = "latest"
 # Top-level `[tools]` keeps `critcmp` on `PATH` for `bench --compare` tab-completion.
 "cargo:critcmp" = "latest"
 
+# -- Verification (KVerus skills) --
+# Verus CLI. It needs the rustup toolchain 1.100.0. Verus picks that toolchain
+# itself, so the project RUSTUP_TOOLCHAIN does not conflict. `mise install`
+# prints a harmless linux-arm64 resolution warning; macOS installs work.
+"github:verus-lang/verus" = "release-0.2026.11.29.f823b28"
+
 # -- Dev Experience --
 "cargo:cargo-watch" = "latest"
 "cargo:cargo-sweep" = "latest"
@@ -59,6 +65,11 @@ task.disable_spec_from_run_scripts = true
 experimental = true
 
 [env]
+# KVerus skills (symlinked into .agents/skills by ~/dev/KVerus/scripts/install-skills.sh).
+# These three values replace the generated .agents/kverus.env.
+AGENT_DIR = "{{config_root}}/.agents"
+KVERUS_ROOT = "/Users/jack/dev/KVerus"
+KVERUS_PYTHON = "/Users/jack/dev/KVerus/.venv/bin/python"
 HK_MISE = "1"
 ADR_DIRECTORY = "{{config_root}}/docs/adr/"
 RUST_DOCS_MCP_CACHE_DIR = "{{config_root}}/.rust-docs/cache/"

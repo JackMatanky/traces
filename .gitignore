@@ -60,6 +60,7 @@ __pycache__/
 docs/digests/
 
 # ----------------------- AI Artifacts ------------------------ #
+/.agents/kverus.env
 .claude/
 CLAUDE.md
 .omp/
