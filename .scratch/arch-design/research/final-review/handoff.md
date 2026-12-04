@@ -31,12 +31,12 @@ as recommended. `traces check` gains `--schema` and `--template`.
 | Gate | Owner | Prerequisite | Fixture | Pass | Failure action |
 | --- | --- | --- | --- | --- | --- |
 | Adapter benchmark through store close | `index` | real adapter | one vault, `None` and `Immediate` | median, p95, memory, parity. Budget missing | revisit default |
-| LSP restart target and recovery | host | target set | large vault, interrupted refresh | meets target. Value missing | add replay |
+| LSP restart target and recovery | host | target set | large vault, interrupted refresh | compare reopen, rebuild and replay in both durability modes | use replay only if it meets the target and simpler paths miss it. If all miss, leave recovery unresolved |
 | MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep writes off |
 | Link consistency, closed pipe, cache repair, restored mtime | `traces-cli`, `index` | release build | 3001-note vault, 156 KB output. Baseline: `table` piped to `head -c 1` exits 134 | exit by rule, no panic text, one notice | fix before the CLI split |
 | Collation size and CLI split boundary | `traces-cli` | split done | with and without ICU | limit missing | drop ICU |
 | Template parity and descendant storage | `template`, `schema` | generation-parity work | shallow, deep, dense | parity, memory. Cutoff missing | keep dense adjacency |
-| Admission wait bound | host | admission record | contended epoch change | bound named, then `Busy` | name the bound first |
+| Request wait budgets | host | admission record and monotonic clock | representative vault and fake-clock contention schedule | set both budgets. Check queue, epoch, pin and position outcomes without a reset | adjust the wait policy before the first working slice |
 | Cold-cache walk cost | `index` | racy rule | 50k files | wall time reported. Rust walk baseline 912 ms cold, 111 to 117 ms warm | revisit two-tier freshness |
 | Parser exception count (E4) | `note` | real vault | your vault | count of affected values reported | reclassify the exception |
 | Helper dry-run test | `template` | `check --template` | each file and dialog helper | no file write in `DryRun` | fix the helper |
@@ -67,8 +67,19 @@ pipes). I ran no link check after the last edits. No external review ran. No
 benchmark ran. IWE precedent was not redone. Rows marked A in the audit table
 are unverified.
 
-## Sign-off request
+## Final handoff
 
-Please approve, change, or reject the ticket edits and the gate list. Then I
-can mark the Wayfinder ready for `to-spec`. It is not complete until you sign
-off.
+The maintainer approved the wait policy and the last decision corrections.
+[The specification](../../spec.md) records the current contract and gates.
+The build ticket split carries the ledger check and the task-status BDD
+scenario. Keep `None` provisional until both the store-close benchmark and
+restart recovery inform the choice. Keep replay out unless simpler recovery
+misses the target. The CLI split stays last.
+
+Independent review of the first draft found six gaps. All are resolved in
+text. The proof-scan gate still needs its measurement: request latency,
+proof lag and peak memory on slow and failed scans and a close-reopen
+under pin pressure. That gate runs before the LSP target is set.
+
+Decision approval does not close the Wayfinder. Human sign-off is a
+separate step.

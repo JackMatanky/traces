@@ -145,11 +145,11 @@ MCP render the same envelope. The user approved option A for all four choices
 in "Decisions after the stress test".
 
 **Evidence:** the code and resolved tickets support each point. `QueryError`
-already derives `miette::Diagnostic`, so the ADR-0004 rule has a live
-exception. Tests pin exit 2 for every clap rule. `CliError::code` has about 42
-arms and the help match has about 13. `src/position.rs` already owns
-`ByteSpan`, `BytePos`, `SourceLine`, and `LineIndex`. A research proposal with
-the full stress test sits in `.scratch/arch-design/research/34-prep/proposed-answer.md`.
+already derives `miette::Diagnostic`, so the ADR-0004 rule has a live exception.
+Tests pin exit 2 for every clap rule. `CliError::code` has about 42 arms and the
+help match has about 13. `src/position.rs` already owns `ByteSpan`, `BytePos`,
+`SourceLine`, and `LineIndex`. A research proposal with the full stress test
+sits in `.scratch/arch-design/research/34-prep/proposed-answer.md`.
 
 ### Decisions after the stress test
 
@@ -282,9 +282,10 @@ Status: approved by the user. Nothing shipped, so no migration applies.
   the workspace. A path limits the check to that file.
 - `--schema` loads each schema file and reports its diagnostics. A broken
   schema exits 2. A warning alone exits 0.
-- `--template` runs a static check and then a dry run. The static check is template compile (syntax) only. The dry run uses `WriteMode::DryRun` with the unattended
-  `DialogProvider` from ticket 33 A11. Dry run alone still runs `ui.*`
-  prompts. An unanswered prompt gives the diagnostic
+- `--template` runs a static check and then a dry run. The static check is
+  template compile (syntax) only. The dry run uses `WriteMode::DryRun` with the
+  unattended `DialogProvider` from ticket 33 A11. Dry run alone still runs
+  `ui.*` prompts. An unanswered prompt gives the diagnostic
   `template.check.prompt_unanswered` and marks later content "not checked".
   "Static" means template compile (syntax) only. Ticket 20's rejection of
   frontmatter analysis stands.
@@ -308,9 +309,11 @@ Status: approved by the user. Nothing shipped, so no migration applies.
 
 ## Addendum: final-review amendments
 
-Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+Status: approved by the user. These amendments supersede any conflicting text
+above. Nothing shipped, so no migration applies.
 
 - `traces index` prints its replacement notice before it replaces a store. If
-  replacement fails, it prints the failure instead.
+  replacement fails, it then prints the failure, prints no success line and
+  exits 1.
 - A stale position query maps to LSP `ContentModified`. Do not use
   `ServerCancelled` for requests that do not opt in.

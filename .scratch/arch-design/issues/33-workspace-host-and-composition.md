@@ -169,7 +169,9 @@ crate. The output module in core writes to any `io::Write`.
 - The host opens the store for each persist and drops it. Persist work runs off
   the request path. A held handle would make every CLI process that touches the
   store fail while the host runs.
-- Revalidation follows demand and watcher events. An idle host runs no periodic timer and no periodic walk. The one midnight timer (B20) is the only exception. A watcher event names the changed paths, and the host revalidates
+- Revalidation follows demand and watcher events. An idle host runs no periodic
+  timer and no periodic walk. The one midnight timer (B20) is the only
+  exception. A watcher event names the changed paths, and the host revalidates
   only those paths.
 - Every tuning number lives in one `HostTuning` record. A `Clock` port and a
   file-system port let tests run without sleeps.
@@ -179,7 +181,8 @@ crate. The output module in core writes to any `io::Write`.
 ### Decisions after the stress test
 
 - Exit code for violations (option A). Keep the frozen codes 0, 1, 2, and 130.
-  Schema errors exit 2, as ticket 34 allocates. Rejected violations exit 1. Warnings and notices alone do not change the success status. A JSON report
+  Schema errors exit 2, as ticket 34 allocates. Rejected violations exit 1.
+  Warnings and notices alone do not change the success status. A JSON report
   names the violation kind. No Frozen item changes.
 - Watcher dependency (option A). Add `notify` 9.0.0 in the first host crate,
   behind a `ChangeSource` port in core (ticket 35). Its
@@ -668,8 +671,9 @@ Exact handoffs, so that the grilling loses none of them:
   proof event, and the ban on a host-global resolver cache.
 - Ticket 28: this ticket bounds queued work and concurrent requests. The host
   chooses the wait budget for position selection.
-- Ticket 28: the host-local `generation_id` identifies derived state within one host lifetime only. An external
-  cross-process consumer also needs a host-session identity.
+- Ticket 28: the host-local `generation_id` identifies derived state within one
+  host lifetime only. An external cross-process consumer also needs a
+  host-session identity.
 - Ticket 28: a template run inside the host reads the pinned derived generation.
   The per-render `WorkspaceIndex` cache must not outlive its generation.
 - Ticket 28: the host calls `check_note(before, after)` on the debounced parse.
@@ -832,13 +836,46 @@ implement a host or select a transport.
 
 ## Addendum: final-review amendments
 
-Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+Status: approved by the user. These amendments supersede any conflicting text
+above. Nothing shipped, so no migration applies.
 
 - **Admission record (G01, G02, G03).** The owner publishes one admission
-  record. It holds the config epoch, the base id, the schema state and the
-  frame. A request pins that record. During an epoch change, a request waits
-  for the new record. After a bound, it gets `Busy`. The bound has no value
-  yet. Name it in the gate list.
+  record. It holds the config epoch, base id, schema state and epoch-stable
+  temporal inputs. Each request builds its frame once from the pinned inputs
+  and a fresh clock sample. The runtime uses one monotonic deadline from
+  receipt, before queueing. Queue, admission, pin and selection waits consume
+  the time left. A wake or retry never resets the deadline.
+- Epoch change and pin pressure share one `admit_wait` budget. Count time spent
+  waiting for either cause against that budget. A full queue gives `Busy` at
+  once. A queue timeout also gives `Busy`. Keep queue, epoch and pin pressure
+  distinct in the typed cause. `HostTuning` holds both wait values. The LSP gate
+  sets them before the first working slice.
+- The full check stays on the proof path, not on the admission path. Proof
+  eligibility uses `scan_start >= proof_time + 2 s` on the monotonic clock.
+  Proof paths read and compare bytes, and the owner rechecks that the result
+  still applies before the atomic install.
+- A position request selects its exact document session and version before
+  queueing. Pin the selected generation only when eligibility holds at pin
+  time. Pin pressure applies the shared admission budget. A superseded
+  target gives `Stale`. A trust refusal gives `NotAdmitted`. An epoch change
+  repeats admission without resetting any budget.
+- A non-position request pins the eligible current record without position
+  selection. A request never changes its pin after execution starts. The
+  deadline bounds waits before execution. It does not interrupt execution or
+  revoke pins.
+- The 2 s freshness flag annotates a served view and starts no wait. The
+  runtime never uses a stale flag to excuse a version or trust mismatch.
+- An admission that finds an eligible close proof schedules one proof scan
+  in the background. It combines duplicate scans. The saved snapshot stays
+  readable until the owner installs the verified base and removes it in one
+  atomic step. A failed scan leaves the snapshot in place.
+- Ordinary reads never wait for proof. They use the pinned published view.
+  The `ProofGate` capability serves future operations that need a proven
+  base. A caller names its latency bound. `ProofGate` returns proven, `Busy`
+  after the bound, or a typed proof failure. The caller owns its failure
+  action. The build phase enables each consumer behind a measured gate.
+- Gate: measure request latency, proof lag and peak memory on a slow scan,
+  a failed scan and a close-reopen under pin pressure.
 - `Changed` means the verified inputs differ. Untrusted bytes or a revoked
   grant give `NotAdmitted` with the trust action. A verified change builds a
   new epoch, and the triggering request waits for it.
@@ -850,9 +887,9 @@ Status: approved by the user. These amendments supersede any conflicting text ab
   queries run. The CLI forwards the raw source only.
 - **Pin cap (B10).** Count distinct retained generations. Requests have their
   own cap. At the generation cap, publication waits and coalesces. It never
-  revokes a pin. A lazy result set holds its generation until it drops, and the cap counts it.
-  The host API returns only materialized values. A gate fails if a host
-  operation returns a lazy set.
+  revokes a pin. A lazy result set holds its generation until it drops, and the
+  cap counts it. The host API returns only materialized values. A gate fails if
+  a host operation returns a lazy set.
 - **Render and write.** Keep `render` and `write` internal to the host. The
   host exposes the checked operation. A public `write` could skip the check.
 - **Shared admission predicate.** Share native validation and confinement

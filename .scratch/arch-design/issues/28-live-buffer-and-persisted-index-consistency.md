@@ -493,9 +493,9 @@ Rule:
 - `QuerySet` and `GroupedQuerySet` read one pinned generation. They know
   nothing about buffers. The plan sees "any pinned generation" (the ticket 29
   seam). The enum row is not adopted.
-- A request selects its generation before it pins the generation id for execution.
-  The pin never changes. Position selection also checks the document session
-  and received version (Group 3).
+- A request selects its generation before it pins the generation id for
+  execution. The pin never changes. Position selection also checks the document
+  session and received version (Group 3).
 - Coherence rule. An open buffer replaces the base note facts for its path.
   A row shares the base entry only when all effective row facts stay unchanged,
   including inlinks.
@@ -671,7 +671,8 @@ Rule:
   Reject obsolete results before publication. Check diagnostics the same way.
 - A position request captures its document session and received version.
   Select a generation containing that exact parsed version before pinning it.
-- Selection waits up to 250 ms for relevant work, then returns `Stale`. A newer version never silently replaces the requested version.
+- Selection waits up to 250 ms for relevant work, then returns `Stale`. A newer
+  version never silently replaces the requested version.
 - Once execution starts, the request never changes its generation pin.
 - `Stale` is a core outcome. The host maps it to its protocol code.
   `ContentModified` is an LSP term and does not belong in core.
@@ -735,8 +736,9 @@ Rule:
   coherent replacement base. Install the base and release the entry atomically.
 - Failed, incomplete or discarded scans release nothing. A no-change scan can
   prove the entry without publishing a new persisted revision.
-- Failed persistence does not prevent proof when the validated in-memory base
-  is installed. The next admission runs the eligible validation for each pending proof. No timer wakes it.
+- Failed persistence does not prevent proof when the validated in-memory base is
+  installed. The next admission runs the eligible validation for each pending
+  proof. No timer wakes it.
 - The row need not equal the snapshot. Disk wins after the buffer closes.
 - Remove the early `Note`-equality shortcut. Equal parsed facts do not prove
   equal byte size, text or parse notices.
@@ -1024,7 +1026,8 @@ the single-machine tier of ticket 16. Ticket 36 owns the adoption blockers.
 - The base pair is (incarnation, revision) (ticket 25). Every commit advances
   the revision (ticket 24). A replay advances the revision (ticket 27). A
   `cp -R` fork changes the incarnation (ticket 32).
-- A result names its `generation_id` and reports the base pair (incarnation, revision) as provenance (final-review addendum below).
+- A result names its `generation_id` and reports the base pair (incarnation,
+  revision) as provenance (final-review addendum below).
 - A buffer edit changes `derived_id` only. It never changes the base revision.
 - `derived_id` is a process-wide monotonic `u64`. The value 0 means "no
   overlay". The value is never reused. A close of all buffers does not reset
@@ -1364,20 +1367,25 @@ before adoption.
 
 ## Addendum: final-review amendments
 
-Status: approved by the user. These amendments supersede any conflicting text above. Nothing shipped, so no migration applies.
+Status: approved by the user. These amendments supersede any conflicting text
+above. Nothing shipped, so no migration applies.
 
 - **Clocks (W07).** The racy bit uses the wall clock against file mtime.
   The proof gate uses the monotonic clock. For each proof path, read the
   bytes and compare them. Do not use the stat shortcut.
 - **Scoped checks (W02).** A scoped check plans in-memory work only. A disk
   commit and a proof certification need a complete snapshot check.
-- **Idle proofs (W03, G09).** No timer wakes a pending proof. The next
-  admission runs the eligible scan first.
+- **Idle proofs (W03, G09).** No timer wakes a pending proof. Admission
+  schedules the eligible scan in the background and combines duplicate scans.
+  The complete check stays on the proof path. Only a `ProofGate` caller
+  waits, under its own bound. Ordinary reads use the pinned published view.
 - **Publish point (W05, W06).** A non-position query uses the last published
-  view. A position query waits up to 250 ms, then returns `Stale`. The close
+  view. A position query captures its exact session and version before
+  queueing. Selection waits at most the smaller of 250 ms and the time left
+  on the request deadline, then returns `Stale`. The close
   step installs the base, retires proved snapshots and publishes the matching
   effective view in one fenced step.
-- **Base identity (W09, G10).** Allocate a host-local `generation_id` at every base install and every overlay
-  change. Memo keys and pins use only this id. It replaces the `derived_id`
-  value 0 case. A result reports the durable base pair as provenance and as
-  the write precondition.
+- **Base identity (W09, G10).** Allocate a host-local `generation_id` at every
+  base install and every overlay change. Memo keys and pins use only this id. It
+  replaces the `derived_id` value 0 case. A result reports the durable base pair
+  as provenance and as the write precondition.

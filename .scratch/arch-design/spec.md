@@ -1,0 +1,628 @@
+Status: ready-for-agent
+
+# Spec: Traces architectural redesign
+
+Source: the Wayfinder in `map.md` and the review in `research/final-review/`.
+Baseline: `HEAD` `d593d3f0`. This spec collapses 39 decision tickets into one
+buildable plan. Each decision lives in its ticket. This spec names the
+decision and the ticket, and it does not restate the evidence.
+
+## Problem Statement
+
+Traces users query, validate and render notes from one workspace. They hit
+five kinds of failure today.
+
+- A closed pipe crashes the CLI. `traces table` piped into `head -c 1` exits
+  134 with a panic message on a 3,001-note vault.
+- Two reads of the same input give different answers. The index, the query
+  engine, the schema checker and the template engine each interpret a field
+  value on their own. A date can sort one way and filter another.
+- A stale or damaged cache gives wrong results or a hard failure. A
+  same-size edit with a restored mtime stays invisible to the index.
+- Nothing can host the tool for an editor or an agent. Each command rebuilds
+  its own world, with no shared generation, no live buffers and no safe
+  recovery after an interrupted refresh.
+- Maintainers cannot change one layer without touching five. Module rules are
+  implicit, the public surface is wide, and one crate holds everything.
+
+Users see this as unreliable output, surprising exit codes and slow cold
+starts. Maintainers see it as a codebase where each fix risks a new conflict.
+
+## Solution
+
+Rebuild Traces around one set of contracts. Each contract has one owner, one
+error behavior and one compatibility promise.
+
+A user runs the same commands and gets the same payloads, with these changes.
+Every read sees one coherent generation of schema, index, config and time.
+Field, note, query and template code share one runtime value type, so the same
+input gives the same answer everywhere. A damaged or stale cache repairs itself
+quietly or falls back to a fresh parse with one notice. Diagnostics carry
+stable codes and locations. A new `traces check` command validates notes,
+schemas and templates with the same report format.
+
+Inside, the code splits into three crates with a narrow public API. A cold
+`WorkspaceHost` composes the layers and owns trust, admission, generations and
+recovery. The CLI only parses arguments, calls the host and prints results.
+The build lands as one thin vertical slice first, then widens, then splits the
+CLI crate last.
+
+## User Stories
+
+1. As a user piping output to `head`, I want a closed pipe to end the command
+   quietly, so that I never see a panic.
+2. As a user, I want `table`, `list` and `task` to keep their current output
+   shapes, so that my scripts keep working.
+3. As a user, I want exit codes 0, 1, 2 and 130 to keep their meaning, so that
+   my automation keeps working.
+4. As a user, I want `traces trust` in a directory with no config to exit 1,
+   so that a missing config is not mistaken for success.
+5. As a user, I want a read that bypasses an unusable cache to give a complete
+   fresh result with exit 0 and one stderr notice, so that a cache fault never
+   blocks me. A quiet repair stays silent.
+6. As a user, I want an explicit `traces index` that cannot persist to fail
+   with exit 1, so that I know the store was not written.
+7. As a user, I want an older binary to replace a newer store after one
+   notice, so that a downgrade stays usable.
+8. As a user, I want a read never to write a store from a newer epoch, so that
+   a stale binary cannot damage newer data.
+9. As a user, I want a same-size edit with a restored mtime to show up in
+   query results on Unix, so that the index equals a fresh parse.
+10. As a user, I want `traces index --verify` to check every file by content,
+    so that I can close the Windows detection gap by hand.
+11. As a user, I want a cold query on a large vault to finish in a stated
+    time, so that I can rely on it in a prompt or a hook.
+12. As a user, I want one request to see one generation of config, schema,
+    index and time, so that a result never mixes two states.
+13. As a user, I want a changed config to take effect on the next request
+    after I trust it, so that an edit never half applies.
+14. As a user, I want an untrusted or stale config to fail with the trust
+    action named, so that I know how to fix it.
+15. As a user, I want a config that appears in a nearer directory to produce
+    one notice and no silent re-root, so that results stay predictable.
+16. As a user, I want a broken schema to fail checks and class queries with a
+    clear code and location, so that I can fix it fast.
+17. As a user, I want queries that name no class to run when a schema is
+    broken, so that one bad file does not stop all work.
+18. As a user, I want a schema to describe fields, classes, inheritance and
+    bindings, so that notes get their class from tags or paths as well as
+    frontmatter.
+19. As a user, I want a later binding inclusion to restore a path an earlier
+    rule excluded, and a tag match to survive a path exclusion, so that rules
+    read in file order.
+20. As a user, I want an unknown explicit class to be reported as data, so
+    that I can see which note names a missing class.
+21. As a user, I want conflicting class declarations to produce one
+    `schema.class.conflict` diagnostic for each note and class set, so that I
+    see the cause once.
+22. As a user, I want select options with equal link targets to stay valid and
+    warn once with `schema.select.duplicate`, so that I find the duplicate
+    without losing data.
+23. As a user, I want a select option written as a wikilink and as a Markdown
+    link to the same note to compare equal, so that link syntax does not
+    matter.
+24. As a user, I want a global schema to act as the lowest-precedence layer,
+    so that I can set defaults for every note.
+25. As a user, I want a field `description` to appear as a hint in violations,
+    so that an agent can correct its input.
+26. As a user, I want dates, datetimes and periods to keep their kind through
+    filter, sort, display and `to_yaml`, so that values do not silently change
+    type.
+27. As a user, I want sorts across mixed date kinds to follow one total order,
+    so that a sort never panics or reorders at random.
+28. As a user, I want a coarse date literal such as a month to match every
+    date inside it, so that month filters behave as I expect.
+29. As a user, I want `filename_date` to read a date prefix from the file
+    name by default, so that dated files sort without extra config.
+30. As a user, I want a custom week start to be Monday or Sunday, so that week
+    numbers are well defined.
+31. As a user, I want one request to use one clock and zone reading, so that
+    "today" never changes mid-query.
+32. As a user, I want a template to render against one generation and one
+    frame, so that its queries agree with each other.
+33. As a user, I want a template that includes another template to see the
+    same schema generation, so that an edit during a render never mixes
+    states.
+34. As a user, I want `traces check` to validate notes and report diagnostics
+    in text or JSON, so that I can gate commits and CI.
+35. As a user, I want `traces check --schema [path...]` to load schemas and
+    report their diagnostics, so that I can lint schemas.
+36. As a user, I want `traces check --template [path...]` to compile and
+    dry-render templates without writing, so that I can lint templates.
+37. As a user, I want an unanswered prompt in a check to appear as a
+    diagnostic, so that a check never hangs on input.
+38. As a user, I want an unattended run to use authored defaults and fail on a
+    missing answer, so that scripts never block on a terminal.
+39. As a user, I want a template write to plan its final path once, after the
+    collision prompt, so that preview and write agree.
+40. As a user, I want a template write to be all or nothing, so that a failure
+    leaves no partial file.
+41. As an editor user, I want edits in open buffers to appear in query results
+    before I save, so that results match what I see.
+42. As an editor user, I want a position query on a changed buffer to wait
+    briefly and then say it is stale, so that I never get an answer for the
+    wrong text.
+43. As an editor user, I want recovery after a restart to meet a stated time,
+    so that the editor never feels frozen.
+44. As an agent author, I want every failure to carry a stable code, a message
+    and a location, so that an agent can act on it.
+45. As an agent author, I want multi-note writes to stay unavailable until
+    recovery is proved, so that an interrupted edit never half applies.
+46. As a maintainer, I want one crate for the core and one for the CLI, so
+    that the public boundary is checked by the compiler.
+47. As a maintainer, I want a public-API budget enforced in CI, so that the
+    surface cannot grow by accident.
+48. As a maintainer, I want an import rule check for each layer, so that a
+    forbidden edge fails the build.
+49. As a maintainer, I want no ambient clock, environment or cwd reads outside
+    named adapters, so that tests control every input.
+50. As a maintainer, I want `StdoutWriter` in the CLI crate, so that output
+    errors map to one exit path.
+51. As a maintainer, I want one release check that rejects a version that is
+    not newer than the last tag, so that a release never repeats a version.
+52. As a release manager, I want the install line for each tag to work, so
+    that users can install what the notes advertise.
+53. As a maintainer, I want diagnostics to be data that the host renders, so
+    that CLI, LSP and MCP show the same finding.
+54. As a maintainer, I want every ADR change recorded as a proposed ADR, so
+    that I decide each one by hand.
+55. As a contributor, I want one BDD suite that drives the binary, so that
+    behavior has one place to be specified.
+56. As a user, I want the parser to read inline datetimes, treat NaN as null
+    and treat a naive datetime as civil, so that real vault values load. These
+    are three named exceptions to the frozen parser rules.
+
+## Implementation Decisions
+
+Each item names the ticket that holds the evidence. Frozen items keep their
+behavior unless a named exception says otherwise.
+
+### Compatibility envelope (ticket 16)
+
+- Frozen: output shapes for `list`, `table` and `task`, exit codes 0, 1, 2 and
+  130, stdout carries payload only, stderr carries diagnostics.
+- Named exceptions: flat and grouped `task` output use the new depth rule
+  (ticket 29). Depth counts active preceding ancestors in the same list or
+  group, and orphans start at zero.
+  `traces trust` with no config exits 1. A read on a held
+  cache exits 0 after a complete fresh parse. Exit 2 stays for invalid
+  invocation and, on the new `check` paths, invalid config or a broken schema.
+  Every other existing config and trust failure keeps exit 1.
+- Parser exceptions: inline datetimes parse, NaN becomes null, a naive
+  datetime is civil. A gate counts the affected values in a real vault.
+- Index equivalence: results equal a fresh parse of one validated source
+  snapshot. A changed file is detected by size, mtime and, on Unix, inode
+  change time, outside the racy window. `traces index --verify` checks the
+  rest.
+- Free: `index.redb` layout, refresh strategy and glossary text. Migratable:
+  the schema format. No release exists yet, so no user migration applies.
+  The change table still lists every observable change. A change that the
+  table omits is a regression. See the compatibility ledger below.
+
+### Compatibility ledger (ticket 36)
+
+Each row is an observable change. Ticket 16 treats a change absent from this
+table as a regression. The feature column is a routing hint, not proof of
+coverage. A row marked `check` needs a repository check, not a scenario.
+
+The rows below are the changes that cross
+tickets. Each of these tickets owns more rows in its own change table, and those
+rows are part of this ledger: 18 (Deliberate behavior changes), 21 (Deliberate
+behavior changes), 22 (Change-table rows for the spec), 23 (Change table), 28
+(Change table), 29 (Change-table rows), 32 (Change table) and the rows named in
+tickets 20, 25, 30, 31, 34, 36 and 39. A ticket that adds a change adds its row
+to its ticket table.
+
+Add a repository check with the first build slice. For each CLI behavior row,
+including ticket-local rows, record the feature file path and scenario name.
+For each other row, name the verification check. Mark a row with no verified
+reference as unmapped. The gate fails on unmapped or unresolved references.
+
+| Change | Tier | Ticket | Owner | Feature |
+| --- | --- | --- | --- | --- |
+| `traces trust` with no config exits 1 | Frozen exception | 22, 16 | host, config | trust |
+| A held-cache read exits 0 after a complete fresh parse | Frozen exception | 25, 16 | index | index |
+| A closed pipe ends output quietly and no longer exits 134 | Defect fix | 33, 34, 36 | CLI | process |
+| Inline datetimes parse, NaN becomes null, a naive datetime is civil | Frozen exception | 19, 30 | note | note, temporal |
+| Frontmatter and inline links of every type become `Link` values | Migratable | 18 | note | note |
+| A same-size edit with a restored mtime shows up on Unix | Frozen (index equivalence) | 25 | index | index |
+| The Windows detection gap stays open until `traces index --verify` runs | Recorded gap | 25 | index | index |
+| Flat and grouped `task` output use the new depth rule | Frozen exception | 29 | query | query |
+| Duplicate select links warn with `schema.select.duplicate` | Addition | 20, 37 | schema | schema |
+| A broken schema fails class queries, and `check` exits 2 | Frozen exception on `check` | 20, 34 | schema, CLI | schema |
+| `traces check` gains `--schema` and `--template` | Addition | 34 | CLI | schema, template |
+| Diagnostics carry stable codes and locations | Migratable | 34 | diag | process |
+| Root-only trust grants and `MissingBaseline` go | Frozen exception (trust gate) | 22 | config | trust |
+| `traces index` prints a replacement notice, then the failure on error | Migratable (asserted wording) | 25, 34 | index | index |
+| Week start and `filename_date` follow the new defaults | Migratable | 30 | temporal | temporal |
+| Each removed `pub` item and renamed module gets a row | Free surface, inventory row | 35 | all | check |
+| The first release tag ends pre-release | Release boundary | 39 | release | check |
+| A fingerprint change adds a row | Release boundary | 39 | index | check |
+
+### Layering and crates (tickets 33, 35, 36)
+
+- Three crates: a core crate, a CLI crate and a test-support crate.
+- The CLI imports only the public core API. An `internals` feature stays off in
+  the CLI.
+- Domain modules do not import `config`. The host projects config into explicit
+  inputs for the parser, the index policy and template settings.
+- Only named adapters touch the OS: the host, the dialogs, the path I/O types,
+  the redb index file, the select-file reader, the template I/O seam and the
+  config state-home adapter.
+- `schema` depends on the foundation and vocabulary layers only. The plain
+  hierarchy type lives in the vocabulary layer. The host builds it. `schema`
+  and `query` read it.
+- `diag` stores a path locator as an owned canonical string.
+- Crates live in a flat `crates/` directory. The test-support crate is a fixture
+  leaf. Two snapshots, one for core and one for `internals`, cap the public
+  list. Core denies `unreachable_pub`. A `ChangeSource` port keeps the watcher
+  in the host crate. Core has no runtime feature. Add the `mise`, `hk`, CI and
+  mutation changes that ticket 35 lists.
+- Build order: baselines, then note and schema contracts, then index and query
+  contracts, then one vertical slice through the host and one command, then
+  the other commands, then release tasks, then the CLI split. The CLI split
+  comes last. LSP and MCP delivery stay out of this build.
+
+### Workspace host and admission (tickets 21, 22, 33)
+
+- `WorkspaceHost` starts no thread and no watcher. The cold CLI builds one per
+  process. A `HostRuntime` sits on top of it for the LSP. It holds one
+  workspace for each canonical root and owns the overlay, the watcher and the
+  workers. One owner thread serializes buffer changes, base publication and
+  replay. The first release serves one root.
+- The host publishes one admission record. It holds the config epoch, base
+  id, schema state and epoch-stable temporal inputs. A request pins that
+  record. It builds one frame with a fresh clock sample. Nested operations
+  reuse the request frame.
+- A request re-admits against local trust and content. `Current` keeps the
+  record. `Changed` builds a new epoch, and the request waits for it. An error
+  gives `NotAdmitted` with a typed cause. A trust failure names the action.
+- Use one monotonic `request_budget` from receipt, before queueing. Each
+  wait uses the smaller of its phase budget and the time left. A wake or retry
+  never resets a budget. This deadline does not interrupt execution.
+  - Queue: allow up to 8 running requests and 64 waiting requests. A full
+    queue gives `Busy` at once. A queue timeout also gives `Busy`.
+  - Admission: wait for an eligible record. Epoch wait and pin wait share
+    one `admit_wait` budget. Expiry gives `Busy`. Keep the queue, epoch and
+    pin causes distinct. A trust failure gives `NotAdmitted`.
+  - Selection and pin: a position request selects its exact session and
+    version before queueing. Pin only when eligibility holds at pin time.
+    Selection waits at most the smaller of 250 ms and the time left on the
+    request deadline, and a wake allocates no new budget. Selection expiry,
+    a superseded target, a close or an edit all give `Stale`. Pin pressure
+    uses the shared admission budget. Queue, epoch and pin wait expiry give
+    `Busy`.
+  - A non-position request skips the version selection. It pins the eligible
+    current record.
+  - Execution: a request never changes its pin. Do not revoke a pin to free
+    capacity. The 2 s disk freshness flag starts no wait.
+- Keep at most three generations and two old pins. At the cap, publication
+  waits and coalesces. It never revokes a pin. A lazy result set inside
+  a request holds its generation until it drops, and the cap counts it. No
+  lazy set leaves a request.
+- The host API returns materialized values only. `render` and `write` stay
+  internal. The host exposes the checked operation.
+- The host samples the global config stamp in the same admission step as the
+  local config. The CLI forwards raw source only.
+- A random `HostSessionId` marks outward results. The core stays synchronous.
+  The `HostRuntime` runs one message loop, one parse worker and one persist
+  worker.
+
+### Config and trust (ticket 22)
+
+- `ConfigService` is the only writer. Three trust states remain: Untrusted,
+  Stale and Trusted. Root-only grants and `MissingBaseline` go.
+- `admit` re-verifies trust and content with no stat shortcut and returns
+  current, changed or an error.
+- A nearer config that appears later is a different workspace. The host
+  reports one notice and does not re-root.
+- `traces init` trusts the new workspace only if this run created `.traces/`
+  with an atomic `create_dir` and wrote each file in it, and this run created
+  the template directory or found it empty. Otherwise it leaves the workspace
+  untrusted, prints the `traces trust` command to stderr and exits 0.
+
+### Note model and parser (ticket 23)
+
+- Target: add a `NoteDoc` type. It holds footnotes and callouts as flat
+  ranges and a line index that is never persisted. The note facts hold status
+  symbols. Store no slug. Derive it from the heading text, with `-1`, `-2` for
+  duplicates. The footprint stays a gate. The current code has no `NoteDoc`.
+- Frontmatter precedence stays as today. The parser accepts the three
+  exceptions in the compatibility section.
+- A task stores its status symbol and its status kind, and not its name. An
+  unknown symbol keeps its symbol and resolves as an incomplete `Todo`. The
+  parser keeps the status map to decide the kind and `fully_complete`. The
+  `task` output prints the original symbol. The current parser already does
+  this, and a unit test pins it (`src/note/parser/task.rs`). A BDD scenario
+  must pin it before the rebuild.
+
+### Value model and relations (tickets 18, 19, 29, 31)
+
+- Two owned value types exist. `field::FieldValue` serves notes, queries and
+  templates. A schema-local literal type serves schema options and values files.
+  They share only the root `Link`. `FieldValue` covers text, `Int`, `Float`,
+  bool, null, list, object, link, date, civil datetime, instant datetime, period
+  and duration. A date carries a precision. A period is a date with coarse
+  precision.
+- A relation module owns equality, ordering and membership. The brackets are
+  numeric (`Int`, `Float`), temporal (`Date`, `DateTime`, `CalendarPeriod`),
+  duration, string, bool, link, list, object and null. Across brackets `==` is
+  false, `!=` is true, and `<`, `<=`, `>` and `>=` do not match. `Null` never
+  matches a relational operator. `null == null` is true, and a missing field
+  equals `null`. `Int` and
+  `Float` compare exactly. A `Date` and a civil `DateTime` compare at civil
+  midnight.
+- Sort, top-k and `unique` use a total sort key with the class order civil,
+  then instant, then period.
+- `==` checks exact date and precision. `in`, `not in` and `member_of` test
+  membership of a point in a coarse period. `<`, `<=`, `>` and `>=` across
+  different precisions compare span bounds. Two values of equal precision
+  compare exactly.
+- Link kinds (wikilink, Markdown link, embed) parse through one root parser. A
+  select option compares by folded target plus subpath.
+- Templates receive typed wrappers. `to_yaml` preserves kind, and direct
+  interpolation is display only.
+
+### Temporal frame (tickets 21, 30)
+
+- One frame for each request holds `now`, the week rule and a lazily read
+  zone. A standalone operation samples a frame. A hosted or nested call
+  receives the admission frame.
+- The frame memoizes the system zone on first use. A zone failure is pinned for
+  the request.
+- A week start must be Monday or Sunday when no minimum-days value exists.
+  `filename_date` defaults to `prefix`.
+
+### Schema (tickets 20, 37, 38)
+
+- A schema bundle loads once for each workspace epoch. A broken bundle fails
+  checks and class queries. Schema-free queries run.
+- A new admission step publishes a schema generation. An older success never
+  replaces a newer failure, and recovery after a correction publishes again.
+- Bindings use `[binding]` rules with last-match-wins, so a later inclusion
+  restores a path. A tag match survives a path exclusion. An unknown explicit
+  class is data. Forward and reverse binding compare the unreduced class set in
+  both directions. Conflict checks first reduce the set to its most-derived
+  members, so an ancestor never conflicts with its descendant.
+- Class conflicts give `schema.class.conflict`. Duplicate select links give
+  `schema.select.duplicate` as a warning. The first entry wins and the entry
+  carries an `ambiguous` flag. Surface rules cover CLI, LSP, MCP and JSON.
+- The global schema is the lowest-precedence layer. A field `description`
+  becomes a hint. The field check runs when any layer resolves.
+- Hierarchy checks handle self-loops, separate cycles and non-members in
+  declaration order. A cycle reports in a stable order.
+- Select entries keep value, label and extra metadata. Validation and render
+  read one generation, so they agree on an entry.
+- Schemas support an advisory outline check for body sections (ticket 38). It
+  matches heading display names. It supports an occurrence minimum, an optional
+  maximum, an optional order list and optional nesting. It does not read
+  section contents and never gates a write. TOML shape and composition stay
+  open for the ticket that builds it.
+
+### Index and freshness (tickets 24 to 28, 32)
+
+- The store has an identity: engine, canonical root, format epoch, extractor
+  and policy. Any identity change rebuilds. A higher epoch is a read miss.
+- Detect change by size, mtime and, on Unix, inode change time. The racy rule
+  stores a `racy` bit in each file row. It sets the bit when
+  `mtime >= scan_start - 2 s` on the wall clock. A future mtime stays racy. A
+  racy file reads its bytes.
+- Freshness has two tiers. A background walk checks sources. A typed `Stale`
+  flag appears when the last full validation is older than 2 seconds. A scoped
+  check never resets that age. A full walk also runs on watcher overflow,
+  watcher failure or an unknown change, at most once for each bound. A query
+  serves its pinned view with the flag until the walk ends. The bound applies
+  only to paths without an open buffer. Commit and proof steps run a full check.
+- A successful automatic repair is silent. If repair fails or writer admission
+  is not available, parse fresh and print one cache notice to stderr. Return the
+  full fresh result with exit 0 if the parse and the command succeed. Explicit
+  `traces index` fails when it cannot persist.
+- A write transaction compares the base identity, revision and policy
+  fingerprint before it replaces any row. It replaces facets, task copies,
+  keys, link edges, notices, meta and the store revision in one transaction. A
+  mismatch replans or rebuilds. A missing or corrupt required facet voids the
+  whole cached result.
+- A read transaction lives for one cold query or one refresh plan. A published
+  generation holds none.
+- Every installed base and every overlay change gets a host-local
+  `generation_id`. Memo keys and pins use it. Results report the base pair as
+  provenance.
+- A position query follows the selection phase above. A non-position
+  query uses the last published view.
+- No timer wakes a pending proof. Admission schedules one proof scan in
+  the background and combines duplicate scans. The saved snapshot stays
+  readable until the owner installs the verified base and removes it in one
+  atomic step. Failed scans leave the snapshot in place.
+- Ordinary reads never wait for proof. They use the pinned published view.
+  The `ProofGate` capability serves future operations that need a proven
+  base. A caller names its latency bound. `ProofGate` returns proven, `Busy`
+  after the bound, or a typed proof failure. The caller owns its failure
+  action. The build phase enables each consumer behind a measured gate. No
+  operation reports success from an unproven snapshot.
+- No replay journal now. `Durability::None` stays provisional. Ticket 27 found
+  that acknowledged `None` rows vanished on reopen after `ENOSPC` on the tested
+  stack. Ticket 36 adopts no journal now and defers both durability modes to the
+  LSP recovery gate. The adapter benchmark informs that gate and does not make
+  the choice. Add index replay only if it meets a target that the simpler paths
+  miss.
+
+### Query core (ticket 29)
+
+- One query plan covers sources and filters. A plan has one source and filter
+  representation. Plan errors surface before reads.
+- Class axes stay frontmatter-only in the index. Binding by tag and path
+  expands at query time.
+- Memo keys are `(plan, frame, generation_id)`.
+
+### Template engine (tickets 31, 37)
+
+- The template service stays free of `note`. An app-layer use case checks the
+  rendered note between render and write.
+- `RenderInputs` carry the frame, the dialog provider and an entropy source.
+  Settings stay outside the record as shared handles. Tests seed the entropy.
+- A write plans its final path once, after the collision prompt. Preview,
+  dry run and write all read that plan.
+- A hidden lazy error fails the render. A non-empty error sink gives the first
+  typed cause, even when the template hid the error.
+- An active render keeps its metadata, including includes. The next render
+  uses the new generation. The checker accepts its own snapshot value and
+  rejects any other.
+
+### Diagnostics and exits (tickets 20, 34)
+
+- Libraries return diagnostics as data with a stable code and a location. The
+  host renders them. The CLI keeps `miette`, stderr and the exit mapping.
+- `traces check` covers notes, `--schema [path...]` and `--template
+  [path...]`. With no path a flag covers every file of its kind. All forms use
+  one envelope, one JSON report and one exit mapping.
+- `--template` compiles the template (syntax only) and then dry-renders it
+  with the unattended dialog. An unanswered prompt gives
+  `template.check.prompt_unanswered`. The dry run uses the no-write mode.
+- A stale position query maps to the LSP `ContentModified` response.
+- `traces index` prints its replacement notice to stderr before it replaces a
+  store. The notice cannot be withdrawn. If replacement fails, it then prints
+  the failure, prints no success line and exits 1.
+- `StdoutWriter` lives in the CLI crate. A closed pipe ends output quietly.
+
+### Paths and capabilities (ticket 32)
+
+- A path type carries its confinement. Raw paths need an absolute form. A
+  `.traces` link inside the root stays valid. The canonical root scopes a store.
+  A scan excludes the metadata directory by filesystem identity. Rebuilding
+  derived state never deletes a user file. The platform family does not.
+- Path bindings do not apply when no path exists (stdin and dry run).
+
+### Release (ticket 39)
+
+- One version key. `release:check` rejects a version that is not newer than
+  the newest tag that matches `^v[0-9]+\.[0-9]+\.[0-9]+$`, a shallow clone, a
+  missing history, a newest tag outside the history of `HEAD`, a dirty tree
+  and a stale lock (`cargo metadata --locked`). No release tag is allowed once.
+  The install smoke test installs with `--locked` in a clean directory and runs
+  `traces --version`.
+- `release:tag` runs the check, creates an annotated tag with `git-cliff`
+  notes and prints the push command. It never pushes.
+- Bump rule: a minor bump when the change table gains a row or the format
+  epoch changes, and a patch bump otherwise.
+- Each tag advertises the install line it supports. Before the split the
+  package is `traces`. After it, the CLI package is `traces-cli`.
+- Add a `README` and a `LICENSE` file so `cargo package` passes.
+
+### ADRs
+
+- Draft as `proposed`: store identity and freshness, value model and
+  relations, temporal frame, path capability, workspace host, diagnostics,
+  crate topology and unattended prompts.
+- Add update pointers to ADRs 0001 to 0008. Replace 0009. Supersede 0010 in
+  part. Do not accept any ADR.
+
+## Testing Decisions
+
+- **Seam.** One acceptance seam for CLI behavior: Gherkin scenarios that spawn
+  the shipped `traces` binary, in the existing BDD suite. Unit tests stay in the
+  source files. Integration tests use the public host API. Host behavior reaches
+  the suite through CLI commands first. A stdio driver joins the same suite when
+  LSP or MCP work starts. No second acceptance seam is planned.
+- **What a good test is.** It asserts external behavior only: stdout payload,
+  stderr diagnostics, exit code and files on disk. It never asserts a private
+  type, a module layout or a call count.
+- **Isolation.** Each scenario gets its own vault, config and clock. Inject
+  the clock and zone through the frame. Seed entropy. Use a deterministic
+  schedule for reload and recovery cases.
+- **Scenario list.** Cover each of these cases:
+  - admission order (older success after newer failure, recovery after
+    correction)
+  - binding order and unknown classes
+  - select links and duplicates
+  - template render during publication
+  - cycle order
+  - date sort, filter and `to_yaml`
+  - restored mtime, damaged cache, newer epoch and repeated recovery
+  - closed pipe
+  - exit-code exceptions
+  - `check` for notes, schemas and templates
+- **Existing tests.** The suite under the BDD directory already covers
+  config, index, note, query, schema, template, temporal, tracking and trust.
+  The e2e index test for a same-size edit with a restored mtime is the model
+  for freshness cases. Extend these files and do not add a new harness.
+- **Boundary checks, not scenarios.** Import rules, the public-API budget and
+  the install smoke test run as repository checks, not Gherkin.
+- **Gates.** Each gate in the Further Notes table is a measurement or a fault
+  test with an owner and a pass condition. A gate that has no value yet needs
+  a first measurement before work that depends on it starts.
+
+## Out of Scope
+
+- LSP and MCP delivery. The host must support them. This build ships neither.
+- Replay journal for index recovery. Ticket 36 adopts none now.
+- Output formats beyond today's (`--format json|csv`), except the `check`
+  report.
+- Gating writes on the body outline. The outline check stays advisory.
+- Agent workflows around the check: validated write commands, sessions with a
+  gated merge and per-folder instruction snippets.
+- Registry release of the crate. The name `traces` belongs to another project.
+- `cargo-semver-checks`. Defer until a first external dependent exists.
+- Accepting any ADR, and edits to glossary text before the cutover.
+- Tactical defects in `findings-ledger.md`, such as the cycle order comment,
+  unless a slice touches the same code.
+
+## Further Notes
+
+### Gates
+
+Each gate has an owner, a prerequisite, a fixture, a pass condition and a
+failure action. A missing value needs a first measurement before dependent
+work starts. A ticket must not invent a threshold.
+
+| Gate | Owner | Prerequisite | Fixture | Pass | Failure action |
+| --- | --- | --- | --- | --- | --- |
+| Adapter benchmark through store close | index | real adapter | one vault, `None` and `Immediate` | median, p95, memory and parity. Budget missing | revisit the default |
+| LSP restart target and recovery | host | target set before the first slice | large vault, interrupted refresh, `None` and `Immediate` | compare reopen, rebuild and replay. Unsaved buffers stay out of the index. Meets target. Value missing | add replay only if it meets a target that the simpler paths miss |
+| MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep multi-note writes off |
+| Link consistency | index | release build | edits, deletions, renames and additions that change resolution | incremental result equals a full rebuild | fix before the CLI split |
+| Closed pipe, cache repair, restored mtime | CLI, index | release build | 3,001-note vault, 156 KB output, writer contention and injected replacement failure | no pipe panic. Silent repair on success. One cache notice on read bypass or failed repair. Explicit replacement failure prints the notice then the error, omits the success line and exits 1 | fix before the CLI split |
+| Collation size and CLI split boundary | CLI | split done | with and without ICU | limit missing | drop ICU |
+| Template parity and descendant storage | template, schema | generation-parity work | shallow, deep and dense | parity and memory. Cutoff missing | keep dense adjacency |
+| Request wait budgets | host | admission record and monotonic clock | representative vault plus a fake-clock schedule for queue, epoch, pin and position waits | name both values. Verify no wait resets, correct `Busy` cause or `Stale`, no stale admission and no repin | adjust the wait policy before the first working slice |
+| Cold-cache walk cost | index | racy rule | 50,000 files | wall time reported. Rust walk baseline 912 ms cold, 111 to 117 ms warm | revisit two-tier freshness |
+| Parser exception count | note | real vault | the maintainer vault | count of affected values reported | reclassify the exception |
+| Template helper dry-run test | template | `check --template` | each file and dialog helper | no file write in `DryRun` | fix the helper |
+| Lazy set escape | host | host API | each host operation | no operation returns a lazy set | change the API |
+| Generation id parity | index, query | `generation_id` | two fallback snapshots | distinct ids | add a base-install counter |
+
+### Barriers
+
+- Set the LSP restart target, `request_budget` and `admit_wait` before the
+  first working slice. Measure wait latency and restart time separately.
+- Pin the missing-config `traces trust` behavior before it changes. Keep the
+  approved exit 1 unless evidence of script dependence leads to a new decision.
+- Choose the durability default after the store-close benchmark and restart
+  recovery comparison. Until then, `None` stays provisional.
+- Pass the closed-pipe, link-consistency, cache-repair and restored-mtime
+  gates on a release build before the CLI split.
+- Recheck the schema boundary, class graph and data structures before final
+  specification sign-off.
+- MCP reads use the LSP recovery policy.
+- Keep multi-note MCP edits, moves and deletes unavailable until the
+  file-operation recovery gate passes.
+- Compare store, fresh parse and pinned generation on stdout bytes, stderr
+  notices and exit status. Include a closed pipe with a check violation.
+- A directory at the store path stays intact. A read serves fresh results, and
+  `traces index` fails.
+
+### Cautions for the ticket split
+
+- Put each gate with a missing value before any ticket that depends on it.
+  The values missing now are both wait budgets, the LSP restart target, the
+  adapter budget, the collation limit, the descendant storage cutoff and the
+  MCP recovery policy.
+- Ticket 35 sets the CLI split last. Do not let a ticket move the CLI crate
+  out before the vertical slice passes.
+- The first vertical slice crosses the host, one CLI command and its
+  diagnostic exit path. `list` is a candidate, and `check` is not.
+- Two review notes need a fix when you start. The review `specification.md`
+  still says exit codes wait on a human decision. Ticket 34 already decided
+  them. The cycle order comment finding F1 edits source and belongs to a
+  ticket.
+- The spec and the 39 decision tickets share one folder. Number the new build
+  tickets in a separate folder to avoid a clash.
