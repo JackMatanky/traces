@@ -1,7 +1,7 @@
 # Ticket 34 proposed answer
 
 Ticket:
-[Who owns diagnostics, and what do library errors carry?](../../arch-design/issues/34-error-and-diagnostic-architecture.md)
+[Who owns diagnostics, and what do library errors carry?](../../tickets/34-error-and-diagnostic-architecture.md)
 
 This file is a proposal. It changes no ticket. A number marked [P] is a design
 default with a reason and a gate. A fact marked [V] comes from the code or a

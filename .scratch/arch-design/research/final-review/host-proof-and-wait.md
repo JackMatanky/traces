@@ -2,7 +2,7 @@
 
 ## Background proof
 
-[Overlay consistency](../../issues/28-live-buffer-and-persisted-index-consistency.md) says admission runs the scan first. [Index freshness](../../issues/25-index-freshness-and-invalidation.md) repeats that rule. The approved [host decision](../../issues/33-workspace-host-and-composition.md) puts proof in the background. Its B8 row still calls the complete check synchronous.
+[Overlay consistency](../../tickets/28-live-buffer-and-persisted-index-consistency.md) says admission runs the scan first. [Index freshness](../../tickets/25-index-freshness-and-invalidation.md) repeats that rule. The approved [host decision](../../tickets/33-workspace-host-and-composition.md) puts proof in the background. Its B8 row still calls the complete check synchronous.
 
 Schedule eligible proof work at admission. Combine duplicate work. Keep the complete check on the proof path. Start proof only if `scan_start >= proof_time + 2 s` on the monotonic clock. Read and compare bytes on proof paths.
 
@@ -22,7 +22,7 @@ Test queue time that leaves less than 250 ms. Test repeated wakes and an epoch c
 
 ## Mandatory proof
 
-A full source check gates close-proof publication and the disk index batch. It does not gate ordinary host reads. The [index transaction](../../issues/24-index-read-model-and-query-execution.md) checks base identity, revision and policy. [Coverage](../../issues/36-reconcile-decisions-and-audit-coverage.md) defines CLI recovery and defers multi-note MCP mutations.
+A full source check gates close-proof publication and the disk index batch. It does not gate ordinary host reads. The [index transaction](../../tickets/24-index-read-model-and-query-execution.md) checks base identity, revision and policy. [Coverage](../../tickets/36-reconcile-decisions-and-audit-coverage.md) defines CLI recovery and defers multi-note MCP mutations.
 
 A checked template write can use the pinned overlay. Its write checks still apply. They do not wait for close proof.
 

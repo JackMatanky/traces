@@ -1,7 +1,7 @@
 # Red-team review of the temporal synthesis
 
 Adversarial review of [synthesis.md](./synthesis.md) for
-[ticket 30](../../issues/30-temporal-boundary-and-dialects.md).
+[ticket 30](../../tickets/30-temporal-boundary-and-dialects.md).
 This file is research. It does not resolve the ticket.
 Baseline revision: `971bdd5729d9d5f51a1bd6fed46bab6947df936a`.
 

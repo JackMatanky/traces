@@ -17,7 +17,7 @@ inference, [P] proposal. This is research, not a decision.
    behavior are Frozen; configuration and diagnostic formats are Migratable with
    a behavior-change table; index layout and Rust `pub` surface are Free. Prefer
    narrow visibility and justify outward-facing `pub`
-   ([compatibility envelope](../../issues/16-grilling-compatibility-envelope.md):20-53).
+   ([compatibility envelope](../../tickets/16-grilling-compatibility-envelope.md):20-53).
    [H] Replacing directory discovery cannot move the trust gate after config
    reading or silently change stderr/exit treatment. A giant public context is
    not required by compatibility.
@@ -26,7 +26,7 @@ inference, [P] proposal. This is research, not a decision.
    write-back infrastructure is not a requirement. Synchronous shared semantics,
    source-aware diagnostics, and protocol-specific hosts are the declared
    direction
-   ([forward consumers](../../issues/17-grilling-forward-consumers-and-design-pressure.md):33-101).
+   ([forward consumers](../../tickets/17-grilling-forward-consumers-and-design-pressure.md):33-101).
    [H] An invocation-only global snapshot must explain an LSP's later requests
    and configuration changes, but designing full MCP session machinery now
    exceeds the commitment.
@@ -35,18 +35,18 @@ inference, [P] proposal. This is research, not a decision.
    modules expose data and pure functions. Use cases are
    **functions with explicit inputs, not a held context object**; do not invent
    one-implementor traits between modules
-   ([schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):66-72).
+   ([schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):66-72).
    [H] A host-owned snapshot or small function parameters can satisfy this; an
    app service holding `ExecutionContext` cannot be assumed compatible. Ticket
    21's own one-context alternative must be tested against this newer binding
    principle
-   ([execution-context question](../../issues/21-ambient-environment-and-execution-context.md):7-22).
+   ([execution-context question](../../tickets/21-ambient-environment-and-execution-context.md):7-22).
 4. **Zone is evaluation input, not cache identity.** [V] Naive datetimes are
    civil; explicit-offset datetimes are instants. Civil/instant comparisons use
    an explicit zone when sort keys and filter operands are built; neither
    ordering nor comparison reads ambient time/zone, and the cache holds no
    machine state. Inline fields may now be datetimes
-   ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):94-100,169-188).
+   ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):94-100,169-188).
    [V] Ticket 19 explicitly hands off zone, `today` /`now`, and the default zone
    here (:190-201). [H] Capture `now` once for one evaluation and derive `today`
    from that instant in the chosen zone, lest the pair disagree across midnight;
@@ -54,8 +54,8 @@ inference, [P] proposal. This is research, not a decision.
 5. **Other temporal consumers.** [V] Query's relative/natural date grammar and
    template date functions must use the same evaluation inputs; `DateConfig`
    coordination goes to temporal and config ownership
-   ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):190-214;
-   [temporal boundary and dialects](../../issues/30-temporal-boundary-and-dialects.md):30-66).
+   ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):190-214;
+   [temporal boundary and dialects](../../tickets/30-temporal-boundary-and-dialects.md):30-66).
    [H] A process-start `today` makes a long-lived server stale after midnight;
    conversely, sampling per row creates intra-query inconsistency. The grammar
    itself is not decided here.
@@ -63,7 +63,7 @@ inference, [P] proposal. This is research, not a decision.
    advisory, on demand, pure and span-free over resolved fields; it never types
    at parse, gates indexing, or enters the index/fingerprint. Hosts choose
    `ignore | warn | reject` by violation code
-   ([schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):49-95,242-253).
+   ([schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):49-95,242-253).
    [V] A class binding may depend on a note's path, and checks of proposed edits
    receive before/after path **and** content (:134-149,176-182). [H] The
    execution context must not erase path identity or smuggle schema validation
@@ -73,7 +73,7 @@ inference, [P] proposal. This is research, not a decision.
    external native writes are denied. The proposed MCP guard belongs in its
    host; protocol Roots cannot be trusted as its session authority, and there
    are no reliable protocol sessions
-   ([schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):176-223,242-253).
+   ([schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):176-223,242-253).
    [H] A process-global “current root” or “current trust” cannot safely stand in
    for an explicitly selected workspace and per-call destination. None of this
    commits ticket 21 to implementing the MCP host.
@@ -92,7 +92,7 @@ inference, [P] proposal. This is research, not a decision.
 9. **Cwd already has an audited seam.** [V] The question describes `Cwd`
    /`CwdGuard` as sound at a single audited CLI boundary, not a proven defect to
    delete
-   ([execution-context question](../../issues/21-ambient-environment-and-execution-context.md):15-22;
+   ([execution-context question](../../tickets/21-ambient-environment-and-execution-context.md):15-22;
    [CLI survey](../../survey/cli.md)). [V] The research precedent proposes
    removing `CwdGuard`, but that is a research recommendation, not a ruling
    ([execution-context precedent](../04-execution-context-precedent.md):99-103).
@@ -115,12 +115,12 @@ inference, [P] proposal. This is research, not a decision.
     ([capability/path precedent](../09-capability-path-precedent.md):88-145).
     [H] Capturing cwd/root in an immutable context is not a filesystem
     capability or a guarantee against symlink races;
-    [path and capability model](../../issues/32-path-and-capability-model.md)
+    [path and capability model](../../tickets/32-path-and-capability-model.md)
     retains that security decision.
 
 ## 2. Decisions expected from this ticket, per downstream ticket
 
-12. **[Config ownership and lifecycle](../../issues/22-config-ownership-and-lifecycle.md):7-39.**
+12. **[Config ownership and lifecycle](../../tickets/22-config-ownership-and-lifecycle.md):7-39.**
     [V] Needs a contract for which discovered XDG/config/state paths and
     ignored-dir variables are captured, by whom and when, and how workspace
     config/trust loading receives them. It separately decides loader versus
@@ -129,17 +129,17 @@ inference, [P] proposal. This is research, not a decision.
     lifetime, and whether zone is a config field. [P] Agree on the environment
     snapshot and zone-configuration handoff with 22 without deciding the
     complete loader API here.
-13. **[Index freshness and invalidation](../../issues/25-index-freshness-and-invalidation.md):7-87.**
+13. **[Index freshness and invalidation](../../tickets/25-index-freshness-and-invalidation.md):7-87.**
     [V] Needs the root/index identity and boundaries of configuration drift;
     existing `IndexFingerprint` covers ten of fifteen settings, schema files are
     excluded, and temporal civil values remove zone from index identity
-    ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):94-100;
-    [schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):49-64).
+    ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):94-100;
+    [schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):49-64).
     [H] If 21 punts, 25 must choose whether changing process zone/cwd/state home
     forces cache invalidation; the first should not, while workspace-root
     identity cannot silently change. Keep cache freshness separate from
     request-time time freshness.
-14. **[Query core and plan](../../issues/29-query-core-and-plan.md):38-79.** [V]
+14. **[Query core and plan](../../tickets/29-query-core-and-plan.md):38-79.** [V]
     Needs a stable evaluation input for constructing date-dependent filter
     operands, adaptive literals and sort keys once, without per-row clock or
     zone reads. [H] If 21 punts, its planner must introduce and name the
@@ -147,7 +147,7 @@ inference, [P] proposal. This is research, not a decision.
     Query remains synchronous under the forward-consumer ruling. [P] Decide time
     sampling scope at least at query-evaluation granularity; leave grammar and
     planning to 26.
-15. **[Temporal boundary and dialects](../../issues/30-temporal-boundary-and-dialects.md):30-66.**
+15. **[Temporal boundary and dialects](../../tickets/30-temporal-boundary-and-dialects.md):30-66.**
     [V] Explicitly awaits 21 and 22 for zone source, default zone and
     `DateConfig` ownership while it owns natural-language grammar,
     formatting/dialect and civil/instant type shape. [H] If 21 punts, 27 must
@@ -155,22 +155,22 @@ inference, [P] proposal. This is research, not a decision.
     work; if 22 punts too, no owner can state whether a config change affects
     the next evaluation. [P] Distinguish system-zone default from UTC, fixed
     override and error/no-zone cases before arguing type names.
-16. **[Template engine boundary](../../issues/31-template-engine-boundary.md):39-55.**
+16. **[Template engine boundary](../../tickets/31-template-engine-boundary.md):39-55.**
     [V] Needs `now` /`today` shared with query and the common temporal
     relation/grammar, while template prompting stays lazy and post-render schema
     checking is app-layer work
-    ([schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):168-174).
+    ([schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):168-174).
     [H] If 21 punts, template leaves may keep reading the clock/zone separately
     even if query is deterministic. A dry-run lacks an output path for schema
     path bindings (:249-254); do not invent one inside a context.
-17. **[Path and capability model](../../issues/32-path-and-capability-model.md):7-35.**
+17. **[Path and capability model](../../tickets/32-path-and-capability-model.md):7-35.**
     [V] Needs an unambiguous root plus relative path for confinement and class
     binding; stdin and dry-run may lack output paths. [H] If 21 punts, 29 will
     choose how to turn process cwd into an authorized root; if 21 overreaches, a
     passive context might be mislabeled a capability. The path check must still
     happen at each I/O boundary
     ([capability/path precedent](../09-capability-path-precedent.md):88-145).
-18. **[Workspace host and composition](../../issues/33-workspace-host-and-composition.md):7-77.**
+18. **[Workspace host and composition](../../tickets/33-workspace-host-and-composition.md):7-77.**
     [V] Blocked by 21/22/24/25; owns CLI-first assembly, service lifetimes,
     dialogs and host/session design. [H] If 21 punts, 30 must define
     environment/clock capture and constructor arguments itself; if 21 chooses a
@@ -178,23 +178,23 @@ inference, [P] proposal. This is research, not a decision.
     explicit-input use-case principle. [P] 21 should define immutable inputs and
     freshness rules, and let 30 choose a host's storage/lifecycle and 22 the
     config loader.
-19. **[Error and diagnostic architecture](../../issues/34-error-and-diagnostic-architecture.md):23-50.**
+19. **[Error and diagnostic architecture](../../tickets/34-error-and-diagnostic-architecture.md):23-50.**
     [V] Needs typed operational failures versus advisories and host-owned
     rendering/exit mapping; schema violations have stable codes and host policy.
     [H] If 21 punts, 31 cannot know whether unavailable zone, invalid configured
     zone, or directory-discovery failure is returned, warned on, or silently
     defaulted. [P] Decide the semantics of discovering/sampling each input here;
     let 31 assign error types/codes and presentation.
-20. **[Crate topology and public surface](../../issues/35-crate-topology-and-public-surface.md):7-76.**
+20. **[Crate topology and public surface](../../tickets/35-crate-topology-and-public-surface.md):7-76.**
     [V] Needs actual cross-crate input types and minimum public exports; the
     CLI-first split and core-app layering constrain this, but a many-crate
     design is not settled ([map](../../map.md):19-45;
-    [schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):66-72).
+    [schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):66-72).
     [H] If 21 punts, 32 must guess whether host environment and evaluation
     snapshot cross the core boundary. [P] Design the minimal data shape, then
     let 32 place and expose it; do not widen all leaf APIs to `pub`
     preemptively.
-21. **[Live buffer and persisted index consistency](../../issues/28-live-buffer-and-persisted-index-consistency.md):7-37.**
+21. **[Live buffer and persisted index consistency](../../tickets/28-live-buffer-and-persisted-index-consistency.md):7-37.**
     [V] Needs checks/query operations to take a buffer snapshot without
     persisting it. [H] A clock captured only at process initialization gives
     date-sensitive editor diagnostics stale results after midnight even with
@@ -202,12 +202,12 @@ inference, [P] proposal. This is research, not a decision.
     can avoid that. If 21 punts, 34/LSP will choose sampling and invalidation
     rules independently of CLI.
 22. **Additional neighboring ownership.** [V]
-    [Index read model](../../issues/24-index-read-model-and-query-execution.md)
+    [Index read model](../../tickets/24-index-read-model-and-query-execution.md)
     gets civil-datetime cache encoding, not system-zone cache identity
-    ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):180-208);
-    [note document model](../../issues/23-note-document-model.md) gets inline
+    ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):180-208);
+    [note document model](../../tickets/23-note-document-model.md) gets inline
     datetime shape;
-    [schema internals](../../issues/37-schema-internals-simplification.md) gets
+    [schema internals](../../tickets/37-schema-internals-simplification.md) gets
     path/tag bindings, not host clock. [H] These are reasons to pass concrete
     data rather than couple parsing to a universal environment.
 
@@ -215,11 +215,11 @@ inference, [P] proposal. This is research, not a decision.
 
 23. **The 21–22–30 triangle.** [V] Ticket 21 explicitly unlocks config ownership
     and workspace host
-    ([execution-context question](../../issues/21-ambient-environment-and-execution-context.md):24-28),
+    ([execution-context question](../../tickets/21-ambient-environment-and-execution-context.md):24-28),
     while
-    [config ownership and lifecycle](../../issues/22-config-ownership-and-lifecycle.md):7-39
+    [config ownership and lifecycle](../../tickets/22-config-ownership-and-lifecycle.md):7-39
     and
-    [workspace host and composition](../../issues/33-workspace-host-and-composition.md):7-77
+    [workspace host and composition](../../tickets/33-workspace-host-and-composition.md):7-77
     each depend on its answer. [H] Decide *where inputs enter* in 21,
     *how configuration is loaded/reloaded* in 22, and
     *what hosts retain and when they reconstruct* in 30. These must be reviewed
@@ -235,7 +235,7 @@ inference, [P] proposal. This is research, not a decision.
     needlessly entangles trust/config state with time.
 25. **The 21–27–26–28 temporal seam.** [V] Ticket 19 delegates zone/default
     here, dialect to 27, binder to 26, template behavior to 28
-    ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):190-214).
+    ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):190-214).
     [H] An unspecified choice between system local, UTC and config zone changes
     civil/instant results. `today` from a different zone or tick than `now`
     creates a semantic split even though each function has explicit arguments.
@@ -281,7 +281,7 @@ inference, [P] proposal. This is research, not a decision.
     [V]
     [LSP schema intelligence](../../../md-pkm-lsp/issues/20-schema-and-fileclass-intelligence.md):14-57
     also precedes and is superseded on span-free checker and host policy by
-    [schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):49-72,176-253.
+    [schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):49-72,176-253.
 30. **Analogies have limits.** [V] IWE's `liwe` pure domain, `diwe` application
     engine and thin CLI/LSP/MCP adapters are a pertinent real precedent, but its
     MCP guard semantics and host setup are its own
@@ -294,11 +294,11 @@ inference, [P] proposal. This is research, not a decision.
 ## 4. Contradictions and stale premises to surface explicitly
 
 31. **Most consequential reversal.** [V] The
-    [value model](../../issues/18-value-model.md):445-573 and ticket 21's old
+    [value model](../../tickets/18-value-model.md):445-573 and ticket 21's old
     input
-    ([execution-context question](../../issues/21-ambient-environment-and-execution-context.md):30-34)
+    ([execution-context question](../../tickets/21-ambient-environment-and-execution-context.md):30-34)
     say naive datetimes are zone-shifted into the persisted cache. The later
-    [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):94-100,180-208
+    [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):94-100,180-208
     and the explicit correction in ticket 21 :37-43 replace this with civil
     cached values and evaluation-only zone. [H] Any recommendation to put
     timezone in index fingerprint or reindex on timezone change relies on the
@@ -340,14 +340,14 @@ inference, [P] proposal. This is research, not a decision.
     [20 prior decisions](../20-prep/d-prior-decisions.md):23-27,58-75 treats
     ticket 19's proposed schema string override as binding; ticket 20 explicitly
     withdraws it
-    ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):218-223).
+    ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):218-223).
     [H] Do not add an override, schema-aware parse, or cache-zone coupling as a
     context feature.
 36. **Accepted ADR versus newer schema Answer.** [V] The accepted
     [schema ADR](../../../../docs/adr/0006-file-class-schemas.md):58-88,94-111
     calls `required` /`multi` inert until MCP and describes schema as a value
     provider;
-    [schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):49-96,398-414
+    [schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):49-96,398-414
     now requires advisory checking and leaves the ADR/glossary update for
     specification. [H] Citations to the ADR for “schema has no checks” are
     stale; the schema's validation still does not require clock injection.
@@ -368,7 +368,7 @@ inference, [P] proposal. This is research, not a decision.
     engine/date/query, index refresh and file tracker, among others
     (`git diff --name-only 207cc3fb..HEAD -- src docs tests`, read for this
     note). [V] Ticket 21 itself describes the old HOME hack and guards
-    ([execution-context question](../../issues/21-ambient-environment-and-execution-context.md):15-18).
+    ([execution-context question](../../tickets/21-ambient-environment-and-execution-context.md):15-18).
     [H] Survey inventories are starting points only: current code inventory must
     check the thread-scoped `ZoneGuard` and Minijinja 3 migration rather than
     treating pre-baseline call sites or cross-test zone leaks as still present.
@@ -422,7 +422,7 @@ inference, [P] proposal. This is research, not a decision.
     existing module language but still depicts CLI root composition and
     `FileClassExpander`; ticket 20 marks Core/App Layer/consumer vocabulary for
     later revision
-    ([schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):398-414).
+    ([schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):398-414).
     [H] A `QueryExecutionContext` name might be mistaken for planner/execution
     mode, whereas a narrow time/zone evaluation input describes the need; exact
     name belongs to design, not current glossary authority.
@@ -446,7 +446,7 @@ inference, [P] proposal. This is research, not a decision.
     rationale; equally, `#[cfg(test)]` isolation does not establish correctness
     for a server.
 46. **Decompose recommendations.** [V] The
-    [schema answer](../../issues/20-schema-note-typing-and-validation.md):66-72,176-253
+    [schema answer](../../tickets/20-schema-note-typing-and-validation.md):66-72,176-253
     separates rule checking, host policy, trust/write gates and
     protocol-specific machinery; its comments explicitly correct claims about
     harness hooks and unverified agent capabilities (:216-240). [V] The

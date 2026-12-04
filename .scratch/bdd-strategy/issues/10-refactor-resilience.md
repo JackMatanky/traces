@@ -19,7 +19,7 @@ Which guarantees can scenarios pin without anchoring to a seam that
 
 ## Inputs
 
-- [Arch ticket 16](../../arch-design/issues/16-grilling-compatibility-envelope.md).
+- [Arch ticket 16](../../arch-design/tickets/16-grilling-compatibility-envelope.md).
   It sorts each surface into Frozen, Migratable, Free or Not preserved.
 - The five inventories from tickets 01 to 05: `research/01` to `research/05`.
 - Ticket 07: the six-condition rule. Condition 6 lists the moving seams. This

@@ -1,7 +1,7 @@
 # Store candidates and the design that suits each
 
 This note supports the grilling of
-`issues/24-index-read-model-and-query-execution.md`. It lists the stores that
+`tickets/24-index-read-model-and-query-execution.md`. It lists the stores that
 the comparison measures. It says how a user of each store would lay out the
 data. A fair comparison needs this. A SQL store with a key-value layout, or a
 key-value store with a SQL layout, shows the layout, not the engine.

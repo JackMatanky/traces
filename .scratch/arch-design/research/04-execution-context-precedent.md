@@ -1,6 +1,6 @@
 # Research Precedent: Explicit Execution Context, Ambient State, and Deterministic Host Environments
 
-Research ticket: `issues/04-research-execution-context-precedent.md`
+Research ticket: `tickets/04-research-execution-context-precedent.md`
 Deliverable: `.scratch/arch-design/research/04-execution-context-precedent.md`
 
 Investigates how mature CLIs and tools (Cargo, Jujutsu, Gitoxide, Ruff, ripgrep,

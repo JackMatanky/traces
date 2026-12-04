@@ -364,7 +364,7 @@ Empirically verified cases where these disagree [V]:
   raw strings/spans and classify lazily when evaluated by queries. *Constraint:*
   Rejected by Ticket 18 Answer (Ticket 18 established owned enum
   `NoteFieldValue` with postcard cache) [V:
-  `.scratch/arch-design/issues/18-value-model.md:447`].
+  `.scratch/arch-design/tickets/18-value-model.md:447`].
 
 ### Q2: Frontmatter Literal Escape
 
@@ -377,7 +377,7 @@ Empirically verified cases where these disagree [V]:
   (e.g. `!str 2025-01-15` or Serde visitor tracking quotes). *Constraint:*
   Ticket 18 Answer already rejected CST / quote-tracking Serde visitors due to
   Noyalib AST constraints [V:
-  `.scratch/arch-design/issues/18-value-model.md:467`].
+  `.scratch/arch-design/tickets/18-value-model.md:467`].
 
 ### Q3: Int vs Float Equality and Ordering
 
@@ -401,7 +401,7 @@ Empirically verified cases where these disagree [V]:
 - **Option 4B (Execution Context Injection):** As decided in Ticket 18, ambient
   zone must be passed explicitly via an execution context rather than querying
   global `local_zone()` [V:
-  `.scratch/arch-design/issues/18-value-model.md:546`].
+  `.scratch/arch-design/tickets/18-value-model.md:546`].
 - **Option 4C (Calendar Day Timeline Separation):** Treat `Date` and `DateTime`
   as strictly separate domains, or promote `Date` to UTC midnight `00:00:00Z`
   unconditionally for comparison purposes, guaranteeing machine-independent
@@ -438,7 +438,7 @@ Empirically verified cases where these disagree [V]:
 - **Option 7B (Ticket 20 Wikilink Parse):** As handed off by Ticket 18, schema
   select strings that look like links are parsed via the shared wikilink parser
   at the consumer boundary [V:
-  `.scratch/arch-design/issues/18-value-model.md:481`].
+  `.scratch/arch-design/tickets/18-value-model.md:481`].
 
 ### Q8: Elimination of Sort Sniffing
 

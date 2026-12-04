@@ -7,7 +7,7 @@ by the orchestrator, [S] come from a scout and were not re-read, [P] proposals,
 [H] hypotheses.
 
 Status: input to
-[ticket 20's Answer](../../../issues/20-schema-note-typing-and-validation.md),
+[ticket 20's Answer](../../../tickets/20-schema-note-typing-and-validation.md),
 which supersedes this file where they differ: `traces check` takes `--before`
 and `--after` (not a git baseline), the delta key is
 `(field, code, hash(value))` without the element index, `step` is checked,

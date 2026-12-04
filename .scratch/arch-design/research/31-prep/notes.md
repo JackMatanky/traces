@@ -2,7 +2,7 @@
 
 Ticket: [What is the template engine boundary with query, schema,
 temporal, and the host?]
-(../../../.scratch/arch-design/issues/31-template-engine-boundary.md)
+(../../../.scratch/arch-design/tickets/31-template-engine-boundary.md)
 
 ## 1. Code check on `main` at `a2affae3`
 

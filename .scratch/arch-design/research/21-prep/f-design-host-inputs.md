@@ -21,17 +21,17 @@
   [execution-context precedent](../04-execution-context-precedent.md):89-103
   recommends putting cwd in a host aggregate and deleting `CwdGuard`; the ticket
   itself calls `Cwd`/`CwdGuard` an audited, sound CLI seam
-  ([execution-context question](../../issues/21-ambient-environment-and-execution-context.md):15-22).
+  ([execution-context question](../../tickets/21-ambient-environment-and-execution-context.md):15-22).
   Neither is a decision. [P] Require a concrete defect or test-value gain before
   choosing deletion.
 - [V]
-  [Schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):66-72
+  [Schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):66-72
   binds the eventual architecture: thin CLI/LSP/MCP hosts, app-layer use cases
   as functions with explicit inputs, not a service holding a broad context. [P]
   A host may aggregate private construction data, but functions take narrow
   relevant projections.
 - [V] The
-  [compatibility envelope](../../issues/16-grilling-compatibility-envelope.md):22-47
+  [compatibility envelope](../../tickets/16-grilling-compatibility-envelope.md):22-47
   freezes trust-before-parse, fresh-index result equivalence, stdout/exit
   behavior; config format and CLI flags are migratable with a change table,
   store symlink layout is free. [H] Environment variable spellings and path
@@ -91,7 +91,7 @@ verification uses a stored root and config companion hash
 `trusted: bool` is not an immutable workspace fact after config edits or
 revocation. [P] Time/zone belongs to an evaluation input, not this host-path
 value, per
-[coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):190-201;
+[coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):190-201;
 pass the resolved evaluation value to operations requiring it, do not freeze it
 with directories.
 
@@ -100,7 +100,7 @@ per-folder ignore overrides, but forcing every path into workspace state can
 duplicate globally identical store roots and confuse trust authority with the
 selected vault. A project root path is not a filesystem capability or
 authorization
-([path and capability model](../../issues/32-path-and-capability-model.md)); it
+([path and capability model](../../tickets/32-path-and-capability-model.md)); it
 still needs trust checks and path confinement at I/O. **Lean:** B's lifetimes
 with D's narrow function inputs. Best dissent: current CLI is short lived and
 retaining globals for default paths while allowing explicit new host
@@ -264,7 +264,7 @@ The shared set is policy data, not an assertion that `DirTree` must know about
 env. [H] If ignore policy changes on refresh, the file delta can see formerly
 indexed paths disappear / newly included paths appear, but a claim that all
 effects are invalidated correctly needs the
-[index freshness and invalidation](../../issues/25-index-freshness-and-invalidation.md)
+[index freshness and invalidation](../../tickets/25-index-freshness-and-invalidation.md)
 decision, especially if a cached plan skips scanning. `trust --all` must not
 silently omit newly discoverable descendants when policy changes.
 
@@ -374,8 +374,8 @@ policy; no need to force B immediately into CLI dispatch. Best dissent: A is one
 argument at two dispatch nodes and is not a god-object; premature cleanup
 distracts from the actual host-path globals. [P] Leave detailed dialog semantics
 to
-[workspace host and composition](../../issues/33-workspace-host-and-composition.md)
-and [template engine boundary](../../issues/31-template-engine-boundary.md).
+[workspace host and composition](../../tickets/33-workspace-host-and-composition.md)
+and [template engine boundary](../../tickets/31-template-engine-boundary.md).
 
 ## H6. How long do path inputs and derived workspace facts live?
 
@@ -405,10 +405,10 @@ keyed by explicit root + settings revision + host path/trust authority, not an
 ambient session. An env snapshot does not itself verify authorization. [P] The
 operation-specific evaluation value (time, out of scope) is sampled
 independently of these paths. See
-[workspace host and composition](../../issues/33-workspace-host-and-composition.md),
-[config ownership and lifecycle](../../issues/22-config-ownership-and-lifecycle.md),
+[workspace host and composition](../../tickets/33-workspace-host-and-composition.md),
+[config ownership and lifecycle](../../tickets/22-config-ownership-and-lifecycle.md),
 and
-[index freshness and invalidation](../../issues/25-index-freshness-and-invalidation.md).
+[index freshness and invalidation](../../tickets/25-index-freshness-and-invalidation.md).
 
 **Disproof.** [H] B's host-lifetime ceiling/ignore policy may be wrong if
 settings move per-folder; D can overdesign caches before measuring config read
@@ -530,7 +530,7 @@ host-provided paths at the seam while preserving CLI defaults.
    transaction; a grant cannot use one home while a subsequent validation reads
    another. Root/key alone is not a cached trust verdict; verify companion hash
    before local parse. See
-   [config ownership and lifecycle](../../issues/22-config-ownership-and-lifecycle.md)
+   [config ownership and lifecycle](../../tickets/22-config-ownership-and-lifecycle.md)
    and
    [trust and tracking ADR](../../../../docs/adr/0002-config-trust-and-tracking.md):18-34.
 3. [P] A host policy defaults to per-host but can be *projected* per workspace;
@@ -550,23 +550,23 @@ host-provided paths at the seam while preserving CLI defaults.
    rather than rely on a detached stdin returning the first choice.
 6. [P] H6 must not import evaluation time into host-lifetime paths. [V] Ticket
    19's target civil/instant semantics makes zone evaluation-only
-   ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md):169-201),
+   ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md):169-201),
    **but current source still derives file days from local timezone and parses
    naive metadata into instants** (`src/file.rs:66-98`; `src/field.rs:769-782`;
    [inventory](a-code-inventory.md):25-31). [H] Until that cutover, a claim that
    host path inputs are the only index-time ambient inputs is false; this
    document does not solve the temporal half.
 7. [P] Keep caches and file watching decisions in
-   [index freshness and invalidation](../../issues/25-index-freshness-and-invalidation.md),
+   [index freshness and invalidation](../../tickets/25-index-freshness-and-invalidation.md),
    config reload/trust lifecycle in
-   [config ownership and lifecycle](../../issues/22-config-ownership-and-lifecycle.md),
+   [config ownership and lifecycle](../../tickets/22-config-ownership-and-lifecycle.md),
    workspace host storage in
-   [workspace host and composition](../../issues/33-workspace-host-and-composition.md),
+   [workspace host and composition](../../tickets/33-workspace-host-and-composition.md),
    root confinement in
-   [path and capability model](../../issues/32-path-and-capability-model.md),
+   [path and capability model](../../tickets/32-path-and-capability-model.md),
    and temporal evaluation in
-   [query core and plan](../../issues/29-query-core-and-plan.md) /
-   [temporal boundary and dialects](../../issues/30-temporal-boundary-and-dialects.md).
+   [query core and plan](../../tickets/29-query-core-and-plan.md) /
+   [temporal boundary and dialects](../../tickets/30-temporal-boundary-and-dialects.md).
    This ticket specifies inputs/freshness ownership only.
 
 ## Open questions that only the user can answer

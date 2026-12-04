@@ -1,7 +1,7 @@
 # Grilling guide for ticket 24
 
 This guide helps the grilling of
-`issues/24-index-read-model-and-query-execution.md`. Each recommendation is a
+`tickets/24-index-read-model-and-query-execution.md`. Each recommendation is a
 proposal [P]. The user decides. `g-probe-results.md` holds the measurements.
 `h1-stress-test-designs.md` holds the stress tests and the list of
 inconsistencies. The sources of each fact are in `a1`, `b1`, `c1`, `c2`, `e1`

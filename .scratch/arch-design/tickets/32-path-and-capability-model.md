@@ -146,7 +146,7 @@ See [ticket 26's Answer](./26-measure-index-recovery-journal.md) and [ticket
 27's Answer](./27-index-replay-prototype-and-fault-tests.md).
 
 - Ticket 26 hands over "the path form in the journal"
-  (`issues/26-measure-index-recovery-journal.md`). The journal records the
+  (`tickets/26-measure-index-recovery-journal.md`). The journal records the
   base store identity and per-file metadata with the original scan start. It
   records facts for replay, old derived keys to delete, and link edges of
   unchanged files. Every one of those is a path-keyed structure.
@@ -157,7 +157,7 @@ See [ticket 26's Answer](./26-measure-index-recovery-journal.md) and [ticket
 - The journal writes to a fixed temp name under `.traces/`, beside the
   engine-specific journal name. The journal name and its path form stay open:
   "The path form in the journal. Ticket 32 owns the path model."
-  (`issues/27-index-replay-prototype-and-fault-tests.md`).
+  (`tickets/27-index-replay-prototype-and-fault-tests.md`).
 - The journal portability answer must agree with the platform-family rule of
   ticket 25. A journal that moves between platform families needs the same
   portable path form as the store.
@@ -289,12 +289,12 @@ Each scenario feeds specific question bullets. None is decided here.
 - Ticket 33 composes the workspace host and shares the alias and TOCTOU policy
   with this ticket.
 - Ticket 34 owns replay and discard notices
-  (`issues/26-measure-index-recovery-journal.md`).
+  (`tickets/26-measure-index-recovery-journal.md`).
 - Tickets 28, 29, and 35 consume the settled model. Ticket 29 co-owns the row
   type with the 24 guide proposal.
 - Ticket 16 requires a change-table row for every behaviour change here,
   including any new journal file on disk
-  (`issues/27-index-replay-prototype-and-fault-tests.md`).
+  (`tickets/27-index-replay-prototype-and-fault-tests.md`).
 
 ## What the grilling must settle
 
@@ -1277,7 +1277,7 @@ The Target column records the ticket decisions [P].
 | Traversal and trackers | `DirTree` in `src/dirtree.rs`. Tracker in `src/file_tracker.rs`. | The scan converts once through `ProjectRoot::relativize`. State-home stores keep raw `PathBuf`. | Ticket 22 |
 | Glossary | `src/GLOSSARY.md`. | The edits in "Resolution and handoffs". | None |
 | Public API baselines | `pub-tokens.txt`. `public-api-default.txt` (`FileMeta::path`, `Note::path`, `MarkdownParserInput::new`). `public-api-test-utils.txt`. | Regenerate. The three `testing::path_codec` lines disappear. | Ticket 35 |
-| Journal | Path form open (`issues/27-index-replay-prototype-and-fault-tests.md`). Identity text. | Journal fact paths use canonical UTF-8 `/` text, not NUL-encoded lookup keys. Drop the platform test `rejects_mutated_platform`. | Tickets 26, 27 |
+| Journal | Path form open (`tickets/27-index-replay-prototype-and-fault-tests.md`). Identity text. | Journal fact paths use canonical UTF-8 `/` text, not NUL-encoded lookup keys. Drop the platform test `rejects_mutated_platform`. | Tickets 26, 27 |
 
 Not in code:
 

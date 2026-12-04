@@ -1,12 +1,12 @@
 # Ticket 21 decision ledger (historical pre-decision hypotheses)
 
 The
-[resolved Answer](../../issues/21-ambient-environment-and-execution-context.md#answer)
+[resolved Answer](../../tickets/21-ambient-environment-and-execution-context.md#answer)
 supersedes these provisional leans; do not treat L1-L18 below as the
 specification.
 
 Source: the grilling of
-[the ticket](../../issues/21-ambient-environment-and-execution-context.md) on
+[the ticket](../../tickets/21-ambient-environment-and-execution-context.md) on
 2026-10-22. The user said they are "leaning toward agreeing with every
 recommendation" and asked for a stress test plus alternative-design research
 before locking in. Treat every item below as a hypothesis to attack, not a

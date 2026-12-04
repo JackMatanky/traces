@@ -1,7 +1,7 @@
 # Grilling guide for ticket 30
 
 Session plan for
-[Where do temporal, format dialects and calendar helpers belong?](../../issues/30-temporal-boundary-and-dialects.md).
+[Where do temporal, format dialects and calendar helpers belong?](../../tickets/30-temporal-boundary-and-dialects.md).
 Use it with [synthesis.md](./synthesis.md). This guide holds the order, the
 forks and the questions for you. It does not resolve the ticket.
 

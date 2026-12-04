@@ -70,13 +70,13 @@ file gives a paraphrase.
 
 | Decision | Source | Concepts | Effect on ticket 23 |
 |----------|--------|----------|---------------------|
-| Two owned value enums; no borrowed mirror. | `issues/18-value-model.md:447-450,471-477` | C1, C6 | BINDS. `Note` stores owned `NoteFieldValue`: `Null`, `Bool`, `Int(i64)`, `Float(f64)`, `String`, `Date`, `DateTime`, `Duration`, `Link(Link)`, `List` and `Object`. |
-| Keep the 80-byte size test. Do not box more variants. | `issues/18-value-model.md:390-396,475-476` | C6, C16 | BINDS. `NoteFieldValue` stays at 80 bytes or less. |
-| `Link` and `NoteLink` are separate. | `issues/18-value-model.md:433-435,486-492` | C1, C2, C10 | BINDS. `Link` holds `target`, `display` and `embedded`. `NoteLink` is the editor-side occurrence type with the syntax kind and the span. Ticket 23 defines it. Ticket 33 chooses the module name. |
-| Keep the Noyalib compat parser. Convert its `Value` directly to `NoteFieldValue`. | `issues/18-value-model.md:201-224,467-470,494-501` | C3, C8 | BINDS. Ticket 23 must not use the Noyalib CST for frontmatter. `Document::span_at(path)` is unsound for dotted keys, tags and block scalars. |
-| Use one classification order for frontmatter and inline fields. Frontmatter ignores quotes. Inline quotes escape. | `issues/18-value-model.md:502-508` | C6, C8 | BINDS. The date, duration, link and blank parsers are shared. |
-| Use `Int(i64)` and `Float(f64)`. | `issues/18-value-model.md:509-515` | C4, C6 | BINDS. The inline parser gives `Int` when the text fits `i64`. |
-| Handoff: editor-side `NoteLink` and the indexing and query shape against the editing shape. | `issues/18-value-model.md:562-563` | C1, C2 | BINDS. Ticket 23 defines the shape and the place of `NoteLink`. |
+| Two owned value enums; no borrowed mirror. | `tickets/18-value-model.md:447-450,471-477` | C1, C6 | BINDS. `Note` stores owned `NoteFieldValue`: `Null`, `Bool`, `Int(i64)`, `Float(f64)`, `String`, `Date`, `DateTime`, `Duration`, `Link(Link)`, `List` and `Object`. |
+| Keep the 80-byte size test. Do not box more variants. | `tickets/18-value-model.md:390-396,475-476` | C6, C16 | BINDS. `NoteFieldValue` stays at 80 bytes or less. |
+| `Link` and `NoteLink` are separate. | `tickets/18-value-model.md:433-435,486-492` | C1, C2, C10 | BINDS. `Link` holds `target`, `display` and `embedded`. `NoteLink` is the editor-side occurrence type with the syntax kind and the span. Ticket 23 defines it. Ticket 33 chooses the module name. |
+| Keep the Noyalib compat parser. Convert its `Value` directly to `NoteFieldValue`. | `tickets/18-value-model.md:201-224,467-470,494-501` | C3, C8 | BINDS. Ticket 23 must not use the Noyalib CST for frontmatter. `Document::span_at(path)` is unsound for dotted keys, tags and block scalars. |
+| Use one classification order for frontmatter and inline fields. Frontmatter ignores quotes. Inline quotes escape. | `tickets/18-value-model.md:502-508` | C6, C8 | BINDS. The date, duration, link and blank parsers are shared. |
+| Use `Int(i64)` and `Float(f64)`. | `tickets/18-value-model.md:509-515` | C4, C6 | BINDS. The inline parser gives `Int` when the text fits `i64`. |
+| Handoff: editor-side `NoteLink` and the indexing and query shape against the editing shape. | `tickets/18-value-model.md:562-563` | C1, C2 | BINDS. Ticket 23 defines the shape and the place of `NoteLink`. |
 
 - [V] Measured sizes: `NoteFieldValue` 80 B, `Link` 56 B, `DurationValue` 72 B
   and `IndexMap` 72 B (`issues/18`). The probe measures `NoteFieldValue` as 80
@@ -132,11 +132,11 @@ file gives a paraphrase.
   `NoteDocument`.
 - [H] Whether one unrecognized atom makes the whole inline field a string.
 - The unit-test wording pins in `tests/unit/*`. Ticket 16 did not scan them
-  (`issues/16-grilling-compatibility-envelope.md:101`).
+  (`tickets/16-grilling-compatibility-envelope.md:101`).
 
 ## Inconsistencies found while rewriting
 
-- The first version cites `issues/23-note-document-model.md:46,150-154`. These
+- The first version cites `tickets/23-note-document-model.md:46,150-154`. These
   lines belong to an earlier version of the ticket.
 - The first version says ticket 16 "mandates that vault parsing is Frozen and
   infallible (`issues/16:72,99`)". The Frozen row of ticket 16 says the same

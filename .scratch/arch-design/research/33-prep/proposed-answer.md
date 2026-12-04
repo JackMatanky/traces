@@ -1,7 +1,7 @@
 # Ticket 33 proposed answer (revision 2)
 
 Ticket: [What is the workspace host, and what is the CLI allowed to
-own?](../../arch-design/issues/33-workspace-host-and-composition.md)
+own?](../../tickets/33-workspace-host-and-composition.md)
 
 This file is a proposal. It changes no ticket. Evidence sits in
 [the research notes](./notes.md). A number marked [P] is a tuning default with

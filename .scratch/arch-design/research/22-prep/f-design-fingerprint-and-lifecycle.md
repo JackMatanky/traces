@@ -461,7 +461,7 @@ $\rightarrow$ parse occurs in a single linear synchronous pass within
 
 ### 4.1 Ticket 21 Requirements Restated for Config
 
-Ticket 21 (`issues/21-ambient-environment-and-execution-context.md#answer`)
+Ticket 21 (`tickets/21-ambient-environment-and-execution-context.md#answer`)
 establishes seven non-negotiable lifecycle rules:
 
 1. **Host Inputs Snapshot**: Adapter acquires OS inputs once at workspace open

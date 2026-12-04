@@ -1,7 +1,7 @@
 # Research: `schematter-validator` and the `document-schema` Spec
 
 - **Ticket:**
-  [ticket 15](../issues/15-research-schematter-validator-and-document-schema.md)
+  [ticket 15](../tickets/15-research-schematter-validator-and-document-schema.md)
 - **Primary Inputs:**
   - `schematter-validator 0.2.0` on docs.rs [V:
     `https://docs.rs/crate/schematter-validator/0.2.0`]
@@ -143,7 +143,7 @@
    - *Cons:* Pulls `jsonschema` (heavy compile time) and `serde_yaml_ng`;
      expects full recursive `Section` + `Block` tree; mismatch with Traces'
      proposed strict-TOML frontmatter schema architecture
-     ([ticket 20](../issues/20-schema-note-typing-and-validation.md)).
+     ([ticket 20](../tickets/20-schema-note-typing-and-validation.md)).
 2. **Reimplement Section Matcher Alone (~150-250 LoC, [H] estimate):**
    - *Pros:* Traces only persists `Heading { level, text, line }` in `Note`. A
      custom matcher in Traces would directly walk flat

@@ -1,7 +1,7 @@
 # Digest lessons for ticket 30: temporal boundary and dialects
 
 Artifact: `research/30-prep/c-digest-lessons.md`.
-Ticket: `issues/30-temporal-boundary-and-dialects.md` (36 questions).
+Ticket: `tickets/30-temporal-boundary-and-dialects.md` (36 questions).
 This file gives digest evidence and per-question Traces proposals.
 Product behavior and proposals remain separate.
 

@@ -4,7 +4,7 @@ This file serves [ticket 10](../issues/10-refactor-resilience.md), decision (a).
 It lists the guarantees that pass ticket 07 conditions 1 and 2: observable
 behavior, and an observable channel. Each entry cites its inventory item and its
 tier in
-[arch ticket 16](../../arch-design/issues/16-grilling-compatibility-envelope.md).
+[arch ticket 16](../../arch-design/tickets/16-grilling-compatibility-envelope.md).
 
 ## How to read the tiers
 

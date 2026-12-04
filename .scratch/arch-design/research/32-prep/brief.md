@@ -1,7 +1,7 @@
 # Ticket 32 prep: brief and breakdown
 
 This prep gives evidence and candidate designs for the grilling of
-`issues/32-path-and-capability-model.md`. This prep decides nothing. The user
+`tickets/32-path-and-capability-model.md`. This prep decides nothing. The user
 answers the grilling questions.
 
 ## Layout

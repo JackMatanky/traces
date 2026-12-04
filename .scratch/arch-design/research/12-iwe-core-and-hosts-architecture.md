@@ -270,17 +270,17 @@ IWE represents documents across three distinct forms:
 
 ## 6. What This Changes or Challenges in Traces Decisions
 
-- Confirms [ticket 20](../issues/20-schema-note-typing-and-validation.md)
+- Confirms [ticket 20](../tickets/20-schema-note-typing-and-validation.md)
   Layering: IWE strongly validates that CLI, LSP, and MCP should be thin hosts
   of an engine/core layer. Domain operations should return pure data
   (`Changes`), and use cases should be explicit functions or thin structs
   (`DocumentFinder`), not heavy context objects.
-- Informs [ticket 35](../issues/35-crate-topology-and-public-surface.md): IWE
+- Informs [ticket 35](../tickets/35-crate-topology-and-public-surface.md): IWE
   shows the value of a two-tier core. It uses a zero-I/O domain crate (`liwe`
   analogue) and an engine/app-layer crate (`diwe` analogue) for I/O, config, and
   watcher. CLI, LSP, and MCP consume it equally.
 - Informs [ticket
-  27](../issues/28-live-buffer-and-persisted-index-consistency.md): IWE needs no
+  27](../tickets/28-live-buffer-and-persisted-index-consistency.md): IWE needs no
   shadow graph because it has no persisted index. The single in-memory graph is
   the only state. An open buffer is written into it (`open_documents` makes
   the editor authoritative and drops watcher events for that key until close).
@@ -288,10 +288,10 @@ IWE represents documents across three distinct forms:
   rule transfers only for the LSP process's own in-memory view, not for the
   index [H]. IWE also shows the ownership rule's cost: it handles only a single
   root and no cancellation [V].
-- Informs [ticket 23](../issues/23-note-document-model.md): IWE confirms the
+- Informs [ticket 23](../tickets/23-note-document-model.md): IWE confirms the
   separation of raw content from structural arena nodes, but serves as a
   cautionary tale against whole-document AST re-serialization.
-- Informs [ticket 34](../issues/34-error-and-diagnostic-architecture.md): IWE
+- Informs [ticket 34](../tickets/34-error-and-diagnostic-architecture.md): IWE
   avoids monolithic error crates. It uses localized operation error enums and
   lightweight string diagnostics. This proves that complex error hierarchies
   across the core/host seam are unnecessary overhead.

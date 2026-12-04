@@ -1,7 +1,7 @@
 # Ticket 36 research notes
 
 Ticket:
-[Do the resolved decisions cohere, and has every subsystem been scrutinised?](../../arch-design/issues/36-reconcile-decisions-and-audit-coverage.md)
+[Do the resolved decisions cohere, and has every subsystem been scrutinised?](../../tickets/36-reconcile-decisions-and-audit-coverage.md)
 
 Tags: [V] verified by measurement, code, a prototype, or a primary source. [H]
 hypothesis. [P] proposal. The file `proposed-answer.md` holds the proposed

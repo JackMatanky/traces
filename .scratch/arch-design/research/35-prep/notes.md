@@ -1,7 +1,7 @@
 # Ticket 35 research notes
 
 Ticket: [Single crate or workspace, and what is the public
-surface?](../../arch-design/issues/35-crate-topology-and-public-surface.md)
+surface?](../../tickets/35-crate-topology-and-public-surface.md)
 
 Tags: [V] verified by measurement, code, or primary source. [H] hypothesis.
 [P] proposal. The file `proposed-answer.md` holds the proposed ticket text.

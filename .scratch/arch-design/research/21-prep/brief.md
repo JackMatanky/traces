@@ -25,14 +25,14 @@ decision; it is the menu for the grilling. Format follows
    (`src/note/metadata.rs:56-72`, `src/field.rs:769-782`,
    `src/temporal/datetime.rs:559-570`, `src/index/service.rs:329-356`). The
    "evaluation-only zone" rule from
-   [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)
+   [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)
    is therefore a target. Whatever 21 decides, it cannot claim the index is
    zone-free until a cutover (owned by tickets 19/24/25/26) lands. All three
    design agents and the inventory agree on this independently.
 2. **Ticket 20's layering line is not a ratified constraint (revision 2).** [V]
    "Use cases are functions with explicit inputs, not a held context object"
    appears in the
-   [schema typing and validation](../../issues/20-schema-note-typing-and-validation.md)
+   [schema typing and validation](../../tickets/20-schema-note-typing-and-validation.md)
    Answer (:72), but its only upstream is
    [research 12](../12-iwe-core-and-hosts-architecture.md):277-279, which said
    "explicit functions **or thin structs** (`DocumentFinder`), not heavy context
@@ -43,7 +43,7 @@ decision; it is the menu for the grilling. Format follows
    withdrawn. Whether the app layer is objects (a `Workspace`/`Session`-style
    type owning same-lifetime collaborators, methods as use cases) or functions
    belongs to
-   [workspace host and composition](../../issues/33-workspace-host-and-composition.md),
+   [workspace host and composition](../../tickets/33-workspace-host-and-composition.md),
    and 21 must be answerable under either. The real hazard is narrower: a
    mega-context passed as a parameter to every leaf (service locator), which is
    different from an app object that owns services.
@@ -221,13 +221,13 @@ public cross-crate god context.
 
 | Ticket | 21 supplies | Left open |
 |---|---|---|
-| [config ownership](../../issues/22-config-ownership-and-lifecycle.md) | host discovery snapshot (homes, ceilings, ignore) as one atomic transaction; zone-config handover (resolved zone at evaluation entry) | loader API, trust revalidation, reload triggers, key names |
-| [temporal](../../issues/30-temporal-boundary-and-dialects.md) | sampling unit, default and failure rule, who owns `now` | grammar, dialects, DST edge policy, `DateConfig` |
-| [query core](../../issues/29-query-core-and-plan.md) / [template](../../issues/31-template-engine-boundary.md) | one value reaches eager plan, lazy `QuerySet`, nested queries, date callbacks | bind/rebind IR, minijinja carrier |
-| [path model](../../issues/32-path-and-capability-model.md) | selected root distinct from cwd, passive not authority | capability or confinement |
-| [workspace host](../../issues/33-workspace-host-and-composition.md) | input acquisition and lifetime rules | host type, service lifetimes, scheduling (midnight) |
-| [errors](../../issues/34-error-and-diagnostic-architecture.md) | whether zone and dir failures return, warn or default | error types, codes, rendering |
-| [crate topology](../../issues/35-crate-topology-and-public-surface.md) | concrete types crossing host to core | placement, `pub` surface |
+| [config ownership](../../tickets/22-config-ownership-and-lifecycle.md) | host discovery snapshot (homes, ceilings, ignore) as one atomic transaction; zone-config handover (resolved zone at evaluation entry) | loader API, trust revalidation, reload triggers, key names |
+| [temporal](../../tickets/30-temporal-boundary-and-dialects.md) | sampling unit, default and failure rule, who owns `now` | grammar, dialects, DST edge policy, `DateConfig` |
+| [query core](../../tickets/29-query-core-and-plan.md) / [template](../../tickets/31-template-engine-boundary.md) | one value reaches eager plan, lazy `QuerySet`, nested queries, date callbacks | bind/rebind IR, minijinja carrier |
+| [path model](../../tickets/32-path-and-capability-model.md) | selected root distinct from cwd, passive not authority | capability or confinement |
+| [workspace host](../../tickets/33-workspace-host-and-composition.md) | input acquisition and lifetime rules | host type, service lifetimes, scheduling (midnight) |
+| [errors](../../tickets/34-error-and-diagnostic-architecture.md) | whether zone and dir failures return, warn or default | error types, codes, rendering |
+| [crate topology](../../tickets/35-crate-topology-and-public-surface.md) | concrete types crossing host to core | placement, `pub` surface |
 
 Recommended handling of the triangle: grill 21 alone (who captures, when it
 changes, who receives), then a joint interface check against 22 and 30 before

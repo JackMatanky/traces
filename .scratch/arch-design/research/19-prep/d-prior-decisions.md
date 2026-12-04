@@ -14,37 +14,37 @@ Ticket 19 must honour all settled invariant and architectural decisions from
 tickets 01–18:
 
 1. **Two Owned Value Enums, Zero Borrowed Mirror Enums:** [V:
-   `issues/18-value-model.md:447-450`] Runtime note metadata, queries, and
+   `tickets/18-value-model.md:447-450`] Runtime note metadata, queries, and
    templates share `note::NoteFieldValue`. Schema literals use a private
    `SchemaLiteral` (strings remain strings; no temporal/link variants) [V:
    `18:477-483`]. The borrowed enum mirror `NoteFieldValueRef` is eliminated
    crate-wide (retained temporarily only as a private query-local view pending
    benchmarking in Ticket 26) [V: `18:518-520,527-530`].
 2. **Canonical Variant Topology of `NoteFieldValue`:** [V:
-   `issues/18-value-model.md:471-476`] The runtime enum owns exactly 11
+   `tickets/18-value-model.md:471-476`] The runtime enum owns exactly 11
    variants: `Null`, `Bool(bool)`, `Int(i64)`, `Float(f64)`, `String(String)`,
    `Date(DateValue)`, `DateTime(DateTimeValue)`, `Duration(DurationValue)`,
    `Link(Link)`, `List(Box<[Self]>)`, and `Object(IndexMap<String, Self>)`.
    `Number(f64)` is removed [V: `18:529`]. Postcard size remains bounded by 80
    bytes unboxed [V: `18:474-475`].
 3. **Derived Structural `PartialEq` on `NoteFieldValue`:** [V:
-   `issues/18-value-model.md:438-439,474`] Derived Rust `PartialEq` remains
+   `tickets/18-value-model.md:438-439,474`] Derived Rust `PartialEq` remains
    purely structural (variant tag + payload equality). Cross-kind equality and
    numeric equivalence (`Int` vs `Float`) are explicitly decoupled from
    `PartialEq` and delegated to query evaluation / comparator logic in Ticket 19
    [V: `18:438-439,541`].
 4. **Unified Numeric Rank & Value Equivalence:** [V:
-   `issues/18-value-model.md:507-511`] `Int(i64)` and `Float(f64)` are preserved
+   `tickets/18-value-model.md:507-511`] `Int(i64)` and `Float(f64)` are preserved
    across note parsing, schema data, and query computed fields (`file.size`,
    `list.line`, etc.). `Int` and `Float` share a single numeric rank and compare
    by mathematical value [V: `18:511`].
-5. **Root `Link` Canonical Struct:** [V: `issues/18-value-model.md:484-490`]
+5. **Root `Link` Canonical Struct:** [V: `tickets/18-value-model.md:484-490`]
    `Link { target: String, display: Option<String>, embedded: bool }` is the
    sole shared link primitive. `display` is normalized to `None` if absent,
    empty, or equal to unescaped target [V: `18:484-486`]. `NoteLink` (carrying
    AST source span and syntax kind) is deferred to the editor document model [V:
    `18:489-490; issues/23:33-37`].
-6. **Frontmatter Ingestion Engine:** [V: `issues/18-value-model.md:492-498`]
+6. **Frontmatter Ingestion Engine:** [V: `tickets/18-value-model.md:492-498`]
    Frontmatter retains Noyalib compat parsing, converting `noyalib::Value`
    directly into `NoteFieldValue` without intermediate `FieldValueRef`.
    `integer_overflow_errors` is disabled in YAML so integers $> 2^{64}-1$
@@ -52,13 +52,13 @@ tickets 01–18:
    `18:493-496`]. YAML tags are ignored and merge keys are plain keys [V:
    `18:497-498`].
 7. **Unified Classification Precedence & Quote Doctrine:** [V:
-   `issues/18-value-model.md:500-505`] Frontmatter and inline fields share the
+   `tickets/18-value-model.md:500-505`] Frontmatter and inline fields share the
    same date, duration, link, and blank parsers in one precedence order.
    Frontmatter classification is quote-insensitive; inline quotes are the
    literal string escape. Inline fields do NOT gain `DateTime` [V:
    `18:501-503`].
 8. **Schema Boundary Interpretation:** [V:
-   `issues/18-value-model.md:481-482,524-525`] Schema select options storing
+   `tickets/18-value-model.md:481-482,524-525`] Schema select options storing
    wikilink syntax remain literal strings in `SchemaLiteral`;
    conversion/interpretation to `Link` occurs strictly at the consumer boundary
    via the root `Link` wikilink parser in Ticket 20.
@@ -76,7 +76,7 @@ tickets 01–18:
 Ticket 16 establishes the operational compatibility envelope for the redesign:
 
 - **The Sole-Consumer Rule:** [V:
-  `issues/16-grilling-compatibility-envelope.md:24-25`] *"The user is the only
+  `tickets/16-grilling-compatibility-envelope.md:24-25`] *"The user is the only
   consumer. No published release, no external Rust crate depends on the library.
   Every surface is therefore at most Migratable unless it would break the user's
   own vault files."*

@@ -277,9 +277,18 @@ Run each gate before cutover. An unrun gate is not a pass.
 
 Status: approved by the user. Nothing shipped, so no migration applies.
 
-- `traces check` gains two flags: `--schema` and `--template`. Each takes zero
-  or more paths. With no path, the flag covers all schemas or all templates in
-  the workspace. A path limits the check to that file.
+- `traces check` gains three flags: `--note`, `--schema` and `--template`. Each
+  takes zero or more paths. With no path, the flag covers all notes, all
+  schemas or all templates in the workspace. A path limits the check to that
+  file.
+- Bare paths without a flag keep today's meaning. They check notes only.
+  Existing scripts do not change.
+- `--note` checks each note in two passes over one schema resolution. The first
+  pass checks frontmatter against the resolved fields (ticket 20). The second
+  pass checks the body outline (ticket 38). It runs only when the resolved
+  schema defines outline entries. The caller feeds fresh heading facts to the
+  checker. Both passes are advisory. They share the envelope, codes and exit
+  rules.
 - `--schema` loads each schema file and reports its diagnostics. A broken
   schema exits 2. A warning alone exits 0.
 - `--template` runs a static check and then a dry run. The static check is

@@ -1,4 +1,4 @@
-# Research for [Does the landed index freshness model stand?](../issues/25-index-freshness-and-invalidation.md)
+# Research for [Does the landed index freshness model stand?](../tickets/25-index-freshness-and-invalidation.md)
 
 This is preparation for the open grilling ticket. It does not record a decision.
 [V] marks checked evidence. [H] marks a limitation or inference. [P] marks an
@@ -7,24 +7,24 @@ option.
 ## Decision boundaries
 
 - [V] [What counts as the externally observable surface the redesign must
-  preserve?](../issues/16-grilling-compatibility-envelope.md) freezes index
+  preserve?](../tickets/16-grilling-compatibility-envelope.md) freezes index
   results against a fresh parse. The cache format and refresh method can change.
   See lines 65-85.
 - [V] [Who owns config-derived types, trust/tracking state, and the config
-  lifecycle?](../issues/22-config-ownership-and-lifecycle.md) makes
+  lifecycle?](../tickets/22-config-ownership-and-lifecycle.md) makes
   `IndexPolicy::fingerprint()` the sole policy fingerprint source. It excludes
   settings that the index does not read. See lines 92-115 and 150-159.
 - [V] The read model fixes facets, writer checks, read transactions and pinned
   generations. See [What is the index read model, and is there one query
-  execution path or two?](../issues/24-index-read-model-and-query-execution.md).
+  execution path or two?](../tickets/24-index-read-model-and-query-execution.md).
   It chooses `Durability::None` for the first redb adapter. See lines 405-450.
 - [V] The note model needs a complete source-snapshot check for a closed-file
   edit. See [What is the note document model: spans, facts, items, multi-value
-  metadata?](../issues/23-note-document-model.md). A byte-layout or fact change
+  metadata?](../tickets/23-note-document-model.md). A byte-layout or fact change
   needs a cache identity change.
 - [V] IWE has no persisted index. See [How does IWE structure one core shared by
   a CLI, an LSP, an MCP server and a
-  daemon?](../issues/12-research-iwe-core-and-hosts-architecture.md). Its
+  daemon?](../tickets/12-research-iwe-core-and-hosts-architecture.md). Its
   cold-load result cannot settle this cache policy. See lines 67-88.
 
 ## A. Policy changes
@@ -89,7 +89,7 @@ across index updates. Its reasoning assumes the edited file cannot get an
 earlier mtime. A restored or backdated mtime breaks that assumption.
 
 [H] [How do incremental systems fingerprint inputs and decide
-staleness?](../issues/05-research-freshness-fingerprint-precedent.md) recommends
+staleness?](../tickets/05-research-freshness-fingerprint-precedent.md) recommends
 the Git guard. Its claim about closing the same-timestamp gap does not cover the
 restored-mtime case. A stat shortcut or a timestamp-only guard cannot meet
 unrestricted fresh-parse parity.
@@ -116,7 +116,7 @@ needs writer coordination or a filesystem snapshot.
 [V] The read-model decision requires a writer check of the plan's base
 incarnation, revision and fingerprint. See [What is the index read model, and is
 there one query execution path or
-two?](../issues/24-index-read-model-and-query-execution.md). One read
+two?](../tickets/24-index-read-model-and-query-execution.md). One read
 transaction must cover candidate selection, facets and validation. See lines
 421-450.
 
@@ -393,7 +393,7 @@ KB. The mean is 13.2 KB.
 work.
 
 [P] Measure the journal against that redo cost in [the journal measurement
-ticket](../issues/26-measure-index-recovery-journal.md).
+ticket](../tickets/26-measure-index-recovery-journal.md).
 
 ### G16. Claims rejected or contained
 
@@ -425,7 +425,7 @@ Five reviewers attacked the "Store identity" decision: a fingerprint over an
 embedded corpus plus a rebuild on any major or minor version change. The parent
 checked the load-bearing claims against code. Section H supersedes the
 manual-`FORMAT_VERSION` and lock-pin design in G9. The decision text is in
-[ticket 25](../issues/25-index-freshness-and-invalidation.md), "Store identity".
+[ticket 25](../tickets/25-index-freshness-and-invalidation.md), "Store identity".
 
 ### H1. Findings that changed the design
 

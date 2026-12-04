@@ -14,7 +14,8 @@
 > (rather than deleting `digest.rs`), and the `syn` source scan still exists.
 
 **Ticket:**
-`.scratch/arch-design/issues/05-research-freshness-fingerprint-precedent.md`  
+`.scratch/arch-design/tickets/05-research-freshness-fingerprint-precedent.md`
+
 **Deliverable:**
 `.scratch/arch-design/research/05-freshness-fingerprint-precedent.md`  
 **Status:** Complete
@@ -136,7 +137,8 @@
   in-memory `IndexMap` (`dataview/src/data-index/index.ts:36-40, 480-523`) with
   forward `map` and reverse `invMap`, updating in $O(k)$ on rename/delete. The
   `advanced-metadata-cache` plugin
-  (`advanced-metadata-cache/src/modules/backlinks/backlink-cache-component.ts:85-96, 259-275, 396-427`)
+  (`advanced-metadata-cache/src/modules/backlinks/backlink-cache-component.ts`
+  `:85-96, 259-275, 396-427`)
   maintains `backlinksMap`, `linksMap`, `resolvedBasenameMap`
   (`lowered_basename -> Set<sourcePath>`), and `unresolvedBasenameMap`
   (`lowered_stem -> Set<sourcePath>`).
@@ -251,7 +253,9 @@
 
 ## 6. Impact on Traces Hypotheses
 
-### [H3] In-Store Config Drift Invalidation (ADR-0009 / Issue 17) — Strongly Confirmed, Design Simplified
+### [H3] In-Store Config Drift Invalidation (ADR-0009 / Issue 17)
+
+### — Strongly Confirmed, Design Simplified
 
 - **Status**: [V] confirmed that config drift invalidation is universal across
   Cargo, rustc, Ruff, and rumdl.
@@ -264,7 +268,9 @@
   `meta` table (renamed from `cache_format`) enables instant fail-closed drift
   detection and auto-rebuild.
 
-### [H2] Inverted Outlink Stem Index to Avoid Full-Vault Deserialization — Strongly Confirmed & Parity-Proven
+### [H2] Inverted Outlink Stem Index to Avoid Full-Vault
+
+### Deserialization — Strongly Confirmed & Parity-Proven
 
 - **Status**: [V] confirmed by `advanced-metadata-cache`
   (`backlink-cache-component.ts:259-275`) and rumdl

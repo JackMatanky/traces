@@ -6,7 +6,7 @@ Blocked by: 13, 14, 20, 36
 
 ## Question
 
-[Ticket 20](../../arch-design/issues/20-schema-note-typing-and-validation.md)
+[Ticket 20](../../arch-design/tickets/20-schema-note-typing-and-validation.md)
 specifies the schema outputs:
 
 - A pure `ResolvedFields::check` that checks frontmatter in deterministic field
@@ -23,10 +23,10 @@ Keep `global` as a `$ref` pool and the lowest-precedence layer for all notes. Do
 not make `global` a class. Update the invariant in `src/schema/mod.rs` when the
 implementation changes.
 
-[Ticket 23](../../arch-design/issues/23-note-document-model.md) keeps the note's
+[Ticket 23](../../arch-design/tickets/23-note-document-model.md) keeps the note's
 effective accessor separate from the checker. The accessor gives frontmatter
 priority over inline values.
-[Ticket 36](../../arch-design/issues/36-reconcile-decisions-and-audit-coverage.md)
+[Ticket 36](../../arch-design/tickets/36-reconcile-decisions-and-audit-coverage.md)
 keeps the runtime `field::FieldValue` type separate from schema literals. Schema
 changes do not change note parsing, the index, or its fingerprint.
 
@@ -83,7 +83,7 @@ global layer the lowest precedence.
 
 These tools show alternatives, not rules for `traces`. For example, Fileclass
 treats an empty list as present. Ticket 20 treats it as missing. See
-[ticket 15](../../arch-design/issues/15-research-schematter-validator-and-document-schema.md)
+[ticket 15](../../arch-design/tickets/15-research-schematter-validator-and-document-schema.md)
 for the external validator comparison.
 
 See `survey/schema.md` and `research/20-prep/brief.md` in the architecture

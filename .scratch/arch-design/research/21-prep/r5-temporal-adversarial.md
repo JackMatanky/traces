@@ -8,12 +8,12 @@ or ledger changes were made.
 ## Verdict: three contracts collide
 
 - [V]
-  [Ticket 19's resolved Answer](../../issues/19-coercion-and-comparison-policy.md#L72-L99)
+  [Ticket 19's resolved Answer](../../tickets/19-coercion-and-comparison-policy.md#L72-L99)
   separates loose filter equality, bracketed relational filters, and total sort
   keys, but its literal rule calls `[s,e]` **inclusive** and says `==` iff
   `s <= x <= e`, `<` iff `x < s`, `<=` iff `x <= e`, `>` iff `x > e`, `>=` iff
   `x >= s`
-  ([ticket 19:125-130](../../issues/19-coercion-and-comparison-policy.md#L125-L130)).
+  ([ticket 19:125-130](../../tickets/19-coercion-and-comparison-policy.md#L125-L130)).
   [V] L13 calls the local day `[s,e)` and says equality covers that interval,
   ordering uses only its start and sort keys use its start
   ([ledger:25-26](./decisions-ledger.md#L25-L26)). [H] These cannot be the same
@@ -49,7 +49,7 @@ or ledger changes were made.
   `NoteFieldValue: PartialEq` structural. A start-only sort key is a preorder
   with ties between different values, not a total order by itself. [V] This
   three-relation separation was already the point of
-  [ticket 19:72-87](../../issues/19-coercion-and-comparison-policy.md#L72-L87);
+  [ticket 19:72-87](../../tickets/19-coercion-and-comparison-policy.md#L72-L87);
   Jiff explicitly explains its `Zoned` Eq/Ord compare only instants because
   those trait implementations must agree
   ([primary Jiff docs](https://docs.rs/jiff/latest/jiff/struct.Zoned.html#comparisons)).
@@ -87,13 +87,13 @@ or ledger changes were made.
   without zone under L6, conservative bind-time resolution of every potentially
   mixed comparison is not an equivalent workaround. This is the highest-priority
   missing seam decision for
-  [ticket 26](../../issues/29-query-core-and-plan.md#L9-L18), not merely a
+  [ticket 26](../../tickets/29-query-core-and-plan.md#L9-L18), not merely a
   plumbing detail.
 - [H] Counterexample: query `due == "2026-07-29"` over a `due: Date` row and a
   `due: Instant` row, with system-zone discovery unavailable. Its first row can
   be civil-only, but the instant row needs a zone. `resolve` cannot decide the
   row's kind statically because fields are dynamically typed
-  ([ticket 19:113-121](../../issues/19-coercion-and-comparison-policy.md#L113-L121));
+  ([ticket 19:113-121](../../tickets/19-coercion-and-comparison-policy.md#L113-L121));
   `query.from(...).filter(...).count()` currently returns an infallible count
   ([`QuerySet::len`:493-504](../../../../src/query/results.rs#L493-L504),
   [`QuerySet::call_method` count docs:321-352](../../../../src/template/engine/query.rs#L321-L352)).
@@ -107,7 +107,7 @@ or ledger changes were made.
   *visible diagnostic* collected by execution; this preserves lazy APIs but
   weakens L6's typed-error promise and ticket 19's "filters never error" remains
   coherent
-  ([ticket 19:159-167](../../issues/19-coercion-and-comparison-policy.md#L159-L167)).
+  ([ticket 19:159-167](../../tickets/19-coercion-and-comparison-policy.md#L159-L167)).
   **Flip fact:** whether consumers require typed per-row failure, rather than
   diagnostics/unknown, strongly enough to break the infallible QuerySet
   interface.
@@ -120,7 +120,7 @@ or ledger changes were made.
   candidates and *all* places relative terms occur (comparison operands,
   `date()`, `date_add`, arithmetic, template-built expressions), and leaves a
   zone-only calendar in row-dependent mixed operations;
-  [ticket 19:107-134](../../issues/19-coercion-and-comparison-policy.md#L107-L134)
+  [ticket 19:107-134](../../tickets/19-coercion-and-comparison-policy.md#L107-L134)
   requires adaptive candidates. A `today` literal is a civil date requiring the
   zone to compute *today* at resolution; a bare fixed date needs no zone. [V]
   Spark and DataFusion make `current time` statement-stable by folding it at
@@ -313,9 +313,9 @@ or ledger changes were made.
   zone-only capability to row-dependent operations; query result-set owns
   fallibility/lazy memoization; template adapter owns render-scoped frame
   sharing and output error mapping. [V] This aligns with
-  [ticket 19's ownership list](../../issues/19-coercion-and-comparison-policy.md#L169-L178),
-  [ticket 26's lazy set](../../issues/29-query-core-and-plan.md#L9-L18), and
-  [ticket 28's typed minijinja bridge question](../../issues/31-template-engine-boundary.md#L9-L18).
+  [ticket 19's ownership list](../../tickets/19-coercion-and-comparison-policy.md#L169-L178),
+  [ticket 26's lazy set](../../tickets/29-query-core-and-plan.md#L9-L18), and
+  [ticket 28's typed minijinja bridge question](../../tickets/31-template-engine-boundary.md#L9-L18).
   Strongest dissent: use uniform point promotion to midnight for **all**
   comparisons; that gives an actual order and cheap sort with no interval
   predicate, but deliberately discards L13 whole-day equality and ticket 19's
@@ -359,7 +359,7 @@ or ledger changes were made.
   terminal access cannot enforce L18 on sequence iteration; frame capture is the
   simplest coherent design. Template comparisons are also currently converted to
   minijinja scalar values/strings (`src/template/engine/query.rs:586-611`); the
-  [ticket 28 handoff](../../issues/31-template-engine-boundary.md#L39-L45)
+  [ticket 28 handoff](../../tickets/31-template-engine-boundary.md#L39-L45)
   requiring shared value semantics is not established by merely sharing a frame.
   **Flip fact:** a verified typed minijinja adapter that routes all comparisons
   and formatting through the value-semantics relation without eager
@@ -377,7 +377,7 @@ or ledger changes were made.
 - [H] `/tmp/period-proto` is outside the repository and only illustrates
   hypotheses; the authoritative product contracts being tested are
   [ledger:17-26](./decisions-ledger.md#L17-L26) and
-  [ticket 19:94-130](../../issues/19-coercion-and-comparison-policy.md#L94-L130).
+  [ticket 19:94-130](../../tickets/19-coercion-and-comparison-policy.md#L94-L130).
 - [H] Whether the local zone can be unavailable on each supported host; whether
   external saved queries rely on the old no-prefix `file.day` fallback,
   ambiguous four-digit titles, or an inclusive interval end; how many held

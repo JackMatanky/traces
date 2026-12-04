@@ -6,7 +6,7 @@
 > untouched. `src/lib.rs` lines after 190 are shifted by +1. Conclusions stand.
 
 Type: comparative research Status: completed Ticket:
-`.scratch/arch-design/issues/10-research-document-model-spans-precedent.md`
+`.scratch/arch-design/tickets/10-research-document-model-spans-precedent.md`
 Deliverable:
 `.scratch/arch-design/research/10-document-model-spans-precedent.md`
 

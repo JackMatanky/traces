@@ -58,8 +58,8 @@ cycle. The prefix adapter also does not make temporal depend on note parsing.
 **Inherited rule.** Ticket 22 assigns `[date]` parsing to config and sets zone
 precedence. Ticket 21 assigns validated periods, week rules, and explicit-zone
 operations to temporal. See
-[22:223-233](../../issues/22-config-ownership-and-lifecycle.md) and
-[21:106-127,134-179](../../issues/21-ambient-environment-and-execution-context.md).
+[22:223-233](../../tickets/22-config-ownership-and-lifecycle.md) and
+[21:106-127,134-179](../../tickets/21-ambient-environment-and-execution-context.md).
 Ticket 30 Q28 explicitly excludes a temporal import of config.
 
 **Candidate [P].** Let the composition layer convert `DateConfig` into
@@ -94,10 +94,10 @@ See `src/query/grammar/filter.rs:702-719` and `src/temporal/point.rs:152-185`.
 
 **Inherited rule.** Schema owns the pure value check. Schema definitions
 do not change note classification or index freshness. See
-[20:53-70,79-89](../../issues/20-schema-note-typing-and-validation.md).
+[20:53-70,79-89](../../tickets/20-schema-note-typing-and-validation.md).
 The intact Answer states that `date.format` is a write hint. It also accepts
 Date/DateTime and any scalar when the format has no date component. See
-[20:119-123](../../issues/20-schema-note-typing-and-validation.md). The
+[20:119-123](../../tickets/20-schema-note-typing-and-validation.md). The
 truncated sentence occurs separately at line 315. It does not erase the
 intact rule.
 
@@ -152,8 +152,8 @@ failing-zone example.
 **Inherited rule.** Data mismatches and failed explicit casts can yield
 nonmatches or `Null`. Required zone, calendar-resolution, and presentation
 failures must remain typed. See
-[19:199-212](../../issues/19-coercion-and-comparison-policy.md) and
-[21:123-132](../../issues/21-ambient-environment-and-execution-context.md).
+[19:199-212](../../tickets/19-coercion-and-comparison-policy.md) and
+[21:123-132](../../tickets/21-ambient-environment-and-execution-context.md).
 
 **Candidate [P].** Keep invalid user data distinct from failed required
 context through evaluation and lazy materialization. Resolve the frame once.
@@ -189,7 +189,7 @@ I did not observe blank output or a panic in execution.
 
 **Inherited rule.** Missing presentation context must not produce a blank cell.
 Lazy query access and formatting must preserve execution errors.
-See [21:123-132](../../issues/21-ambient-environment-and-execution-context.md).
+See [21:123-132](../../tickets/21-ambient-environment-and-execution-context.md).
 Ticket 19 also requires a typed render error for required presentation failure.
 
 **Candidate [P].** Use explicit, fallible, frame-aware presentation for human
@@ -230,9 +230,9 @@ without redesign.
 
 **Inherited rule.** Naive datetimes must remain civil and zone-free.
 Only explicit offsets or `Z` identify instants.
-See [19:110-118](../../issues/19-coercion-and-comparison-policy.md).
+See [19:110-118](../../tickets/19-coercion-and-comparison-policy.md).
 Mixed temporal sort classes must remain separate.
-See [29:716-730](../../issues/29-query-core-and-plan.md).
+See [29:716-730](../../tickets/29-query-core-and-plan.md).
 
 **Candidate [P].** Compare an inner civil/instant carrier with separate runtime
 variants. Carry the distinction into stored values, comparisons, serialization,
@@ -260,14 +260,14 @@ These facts do not establish a target period carrier.
 
 **Inherited rule.** Ticket 18 chooses one owned runtime model for notes,
 queries, and templates. It permits a query-local borrowed view, not another
-owned semantic model. See [18:456-489,529-536](../../issues/18-value-model.md).
+owned semantic model. See [18:456-489,529-536](../../tickets/18-value-model.md).
 Ticket 20 later places the shared runtime type below schema and note. See
-[20:85-89](../../issues/20-schema-note-typing-and-validation.md).
+[20:85-89](../../tickets/20-schema-note-typing-and-validation.md).
 
 Ticket 21 requires one validated `CalendarPeriod` with a civil start and unit.
 It prohibits a second period-value type and heap allocation for that value.
 It assigns filename-derived periods to `file.date`.
-See [21:136-160](../../issues/21-ambient-environment-and-execution-context.md).
+See [21:136-160](../../tickets/21-ambient-environment-and-execution-context.md).
 
 **Candidate [P].** Add the validated temporal period to the common runtime
 carrier. Keep stored note classification separate. A runtime variant does
@@ -298,18 +298,18 @@ cost or soundness result.
 **Inherited rule.** Ticket 29 defines canonical temporal classes as Civil,
 Instant, and Period. Periods use normalized `(start, unit)` identity. Membership
 never supplies key equality. See
-[29:716-730](../../issues/29-query-core-and-plan.md).
+[29:716-730](../../tickets/29-query-core-and-plan.md).
 
 R5 separately requires operator-specific bounds for all eligible temporal kinds.
 It expressly uses membership bounds for point-period comparison.
 An unproved mapping is Unsupported, and the residual always runs.
-See [29:495-542](../../issues/29-query-core-and-plan.md).
+See [29:495-542](../../tickets/29-query-core-and-plan.md).
 R1 requires coverage of the whole bracket, including period-valued rows.
 Quoted literals remain Unsupported under R3.
 
 Section 10 reserves a `member_of` node without implementation or frontend.
 It says that relation is never a range key or group key.
-See [29:1176-1199](../../issues/29-query-core-and-plan.md).
+See [29:1176-1199](../../tickets/29-query-core-and-plan.md).
 
 **Candidate interpretation [H].** These clauses can coexist if “key” means a
 stored canonical identity/order representation. A planner can derive
@@ -358,9 +358,9 @@ semantics, even though its signature contains no Jiff type.
 
 **Inherited rule.** Ticket 16 makes the Rust library surface Free, but requires
 justified outward visibility. See
-[16:92-100](../../issues/16-grilling-compatibility-envelope.md). Ticket 19
+[16:92-100](../../tickets/16-grilling-compatibility-envelope.md). Ticket 19
 removes ambient date-to-datetime promotion from the target relation path. See
-[19:223-229](../../issues/19-coercion-and-comparison-policy.md). Ticket 35 owns
+[19:223-229](../../tickets/19-coercion-and-comparison-policy.md). Ticket 35 owns
 the final crate and public-surface cut.
 
 **Candidate [P].** Retain Jiff behind temporal-owned values and frame

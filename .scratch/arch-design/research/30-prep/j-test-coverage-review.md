@@ -9,9 +9,9 @@ This review reads assertions, not only test names. It separates inspected
 behavior from target acceptance tests. I read [brief.md](./brief.md),
 [synthesis.md](./synthesis.md), and [h-redteam.md](./h-redteam.md). I also read
 the accepted frame and period rules in
-[ticket 21](../../issues/21-ambient-environment-and-execution-context.md),
+[ticket 21](../../tickets/21-ambient-environment-and-execution-context.md),
 lines 106-179. I read the pushdown rules in
-[ticket 29](../../issues/29-query-core-and-plan.md), lines 498-612.
+[ticket 29](../../tickets/29-query-core-and-plan.md), lines 498-612.
 
 [V] CodeGraph supplied the code and test bodies below. I used LSP for the
 fuzz-helper reference query. LSP returned only the declaration. The fuzz

@@ -362,7 +362,7 @@ There is an apparent tension between two foundational decisions:
 
 1. **Ticket 19's Error-Mode Principle:**
    *"Coercion failures follow the error-mode principle: advisory, never gating"*
-   (`.scratch/arch-design/issues/19-coercion-and-comparison-policy.md:45-46`)
+   (`.scratch/arch-design/tickets/19-coercion-and-comparison-policy.md:45-46`)
    [V].
 2. **ADR-0006's MCP Guardrail Stage:** *"required/multi are declared now but
    inert until the deferred MCP guardrail stage; LSP and MCP stages are deferred

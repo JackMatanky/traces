@@ -1,7 +1,7 @@
 # Round-2 fact audit: a-code-inventory, b-prior-decisions, c-digest-lessons, d-external-precedent
 
 Adversarial re-verification of round-1 evidence for
-[explicit execution context and ambient state](../../issues/21-ambient-environment-and-execution-context.md),
+[explicit execution context and ambient state](../../tickets/21-ambient-environment-and-execution-context.md),
 to the round-2 standard of [the prep brief](./brief.md), sections 0 and 0.1.
 Every repo claim was re-derived from source this session; every external claim
 was checked on docs.rs or the cited primary page unless the verdict says
@@ -33,7 +33,7 @@ contradicted by code. "Brief" is [brief.md](./brief.md).
 | a11 | Two walkers share the global ignore set: index scan and trust subtree discovery | a:155, brief:72-73 | CONFIRMED | `index/service.rs`:425 and `config/discovery.rs`:158 both call `env_vars::is_ignored_dir`; the set is the `LazyLock` `IGNORED_DIRS` (`env_vars.rs`:25-38). The walk root is exempt from pruning only in discovery (`discovery.rs`:143-145); the index scan does prune by name at every node. |
 | a12 | `FileMeta.day` is zone-derived at index time (filename date prefix, else creation time through the local zone) | a:26,154 | CONFIRMED | `file.rs`:74,88-98; `DateValue::try_from(SystemTime)` converts to "the calendar day `time` falls on in the local zone" (`temporal/date.rs`:172-192); runs inside `scan_file_metadata` on `par_iter` (`service.rs`:437). |
 | a13 | Naive frontmatter datetimes resolve to instants during parallel index parse on Rayon workers | a:31,154 | CONFIRMED | `service.rs`:331-337 `par_iter` → `parse_markdown` → `metadata.rs`:56-74 `FieldValueRef::from` (`field.rs`:769-798, `DateTimeCoercion::Classify` at 782) → `DateTimeValue::parse_iso` → `DateTimeInput::resolve` → `from_local` in the process zone (`datetime.rs`:559-572); explicit offsets bypass (`Absolute`, 564-566). |
-| a14 | This contradicts a literal reading of [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md) as current behavior; it is a future cutover | a:154 | CONFIRMED | Ticket 19's Answer lists "naive datetimes are civil" under "Deliberate behaviour changes" (:180-188) and "The cache holds no machine state" (:94-100) is the destination. The code contradicts the decision, not the ticket's own text; a and the brief word this correctly, b does not (see R1). |
+| a14 | This contradicts a literal reading of [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md) as current behavior; it is a future cutover | a:154 | CONFIRMED | Ticket 19's Answer lists "naive datetimes are civil" under "Deliberate behaviour changes" (:180-188) and "The cache holds no machine state" (:94-100) is the destination. The code contradicts the decision, not the ticket's own text; a and the brief word this correctly, b does not (see R1). |
 | a15 | A main-thread ZoneGuard does not reach Rayon workers; TLS overrides cannot supply worker zone | a:31,103,158 | CONFIRMED, sharpened | The override is `thread_local!` (`mod.rs`:198-203), so workers fall through to `TimeZone::try_system`. Sharpening round 1: zone-dependent code runs on Rayon workers only in the index build path (a12, a13). The query read path is zone-free: postcard deserialization uses the default `Passthrough` coercion (`field.rs`:971-978), and stored `DateTimeValue` payloads are offset-bearing timestamps. The `rayon::join` in `query/service.rs`:139-159 is therefore not a zone hazard today, though it is a placement hazard for any future zone read inside store reads. |
 | a16 | `QueryService::run` evaluates its plan eagerly; `QuerySet::filter` appends a transform that runs on first read through a `OnceLock` | a:87, brief:74-75 | CONFIRMED | `service.rs`:113 `QuerySet::new(plan.run(rows))` is eager; `results.rs`:467 `OnceLock` field, 484-491 `get_or_init`, 538-541 `filter` pushes. Nuance: every `push` (520-529) installs a fresh `OnceLock`, so the first read after appending re-runs the whole plan. |
 | a17 | 10 named subcommands; only Init and Template consume the dialog provider; eight match arms ignore it; `-i` also supplies it to Template | a:78 | CONFIRMED | Variants at `cli/mod.rs`:149-173; dispatch 181-208 forwards the provider only to Init (187) and Template (203); the `-i` arms are 129-134. |
@@ -57,15 +57,15 @@ contradicted by code. "Brief" is [brief.md](./brief.md).
 
 | # | Claim | Cited | Verdict | Re-derivation |
 |---|---|---|---|---|
-| b1 | [Schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md) Answer (:66-72) says "Use cases are functions with explicit inputs, not a held context object" | b:23-24 | CONFIRMED (text), status flaw | Verbatim at :72. Provenance (D-leaning): its only upstream, [IWE core and hosts research](../12-iwe-core-and-hosts-architecture.md):278-279, says "explicit functions **or thin structs** (`DocumentFinder`), not heavy context objects" (verbatim, verified); the Answer dropped "or thin structs". Brief 0.1 withdraws the functions-only reading, but b still encodes it (b:26-27, and item 18 at b:109-111). See E1. |
+| b1 | [Schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md) Answer (:66-72) says "Use cases are functions with explicit inputs, not a held context object" | b:23-24 | CONFIRMED (text), status flaw | Verbatim at :72. Provenance (D-leaning): its only upstream, [IWE core and hosts research](../12-iwe-core-and-hosts-architecture.md):278-279, says "explicit functions **or thin structs** (`DocumentFinder`), not heavy context objects" (verbatim, verified); the Answer dropped "or thin structs". Brief 0.1 withdraws the functions-only reading, but b still encodes it (b:26-27, and item 18 at b:109-111). See E1. |
 | b2 | Ticket 19 (:94-100) makes naive datetimes civil and puts an explicit zone at sort-key/operand build; (:190-201) hands zone, `today`/`now`, and the default zone to ticket 21 | b:30-35 | CONFIRMED | Both ranges read; :200-201 names ticket 21 explicitly. |
-| b3 | [Compatibility envelope](../../issues/16-grilling-compatibility-envelope.md):20-53: sole consumer, Frozen/Migratable/Free tiers, trust-before-parse Frozen, index layout Free | b:11-16 | CONFIRMED | Answer table at :28-45 matches each assignment; visibility rule at :47. |
+| b3 | [Compatibility envelope](../../tickets/16-grilling-compatibility-envelope.md):20-53: sole consumer, Frozen/Migratable/Free tiers, trust-before-parse Frozen, index layout Free | b:11-16 | CONFIRMED | Answer table at :28-45 matches each assignment; visibility rule at :47. |
 | b4 | [Trust and tracking ADR](../../../../docs/adr/0002-config-trust-and-tracking.md):105-116: trust checked before parsing; both stores injectable at a temp state dir | b:52-54 | CONFIRMED | :107-111 (gate at config load), :116 verbatim "Both stores are injectable (test point at a temp state dir)". |
 | b5 | [Interactive functions ADR](../../../../docs/adr/0001-minijinja-interactive-functions.md):28-42: lazy interactive functions via `DialogProvider`; `PresetDialogProvider` for tests/MCP/CI | b:54-56 | CONFIRMED | :30-42, including the `is_terminal()` fallback living in the terminal provider. |
 | b6 | [Error presentation ADR](../../../../docs/adr/0004-cli-error-presentation.md):35-45,63-67: CLI owns miette presentation and exit; no new exit taxonomy | b:56-57 | CONFIRMED | Decision :35-45; :63 states the closed exit set. |
 | b7 | `IndexFingerprint` covers ten of fifteen settings; schema files excluded; `Config::hash` is dead | b (items 13, 34) | CONFIRMED | `SETTING_COUNT = 10` (`index/fingerprint.rs`:38); bundle slots: 1 root + 3 templates + 2 schemas + 7 frontmatter + 2 tasks = 15 (`digest.rs`, `frontmatter.rs`:322-353, `schemas.rs`:132-135, `tasks.rs`:174-177, `templates.rs`:83-87); `Config::hash` is `cfg_attr(not(test), expect(dead_code))` (`config/model.rs`:152-162). |
 | b8 | Jiff system-zone discovery has an internal RwLock/TTL cache, not a fresh OS call per leaf; 5 minute TTL | b:38-39 (item 10), brief:79-80 | CONFIRMED | jiff 0.2.38 source `tz/system/mod.rs`: `static TTL: Duration = Duration::new(5 * 60, 0)` and `static CACHE: RwLock<Cache>`. Note there is a short RwLock critical section per `system()` call; and because the cache expires, a long-lived host's system zone can silently change mid-session. |
-| b9 | Ticket 21's question describes `Cwd`/`CwdGuard` as "judged sound as a single audited boundary" | b:59-60 | CONFIRMED (text), status flaw | The phrase is in the open ticket's Question facts ([ticket 21](../../issues/21-ambient-environment-and-execution-context.md):17-18), i.e. (D), not a user ruling. Research 04's removal proposal is also (D). No (R) ruling exists in either direction. See E2. |
+| b9 | Ticket 21's question describes `Cwd`/`CwdGuard` as "judged sound as a single audited boundary" | b:59-60 | CONFIRMED (text), status flaw | The phrase is in the open ticket's Question facts ([ticket 21](../../tickets/21-ambient-environment-and-execution-context.md):17-18), i.e. (D), not a user ruling. Research 04's removal proposal is also (D). No (R) ruling exists in either direction. See E2. |
 | b10 | Ticket 21 :31-43 records the old zone-persisted premise and the ticket-19 correction | b (item 31) | CONFIRMED | :33-35 (old premise), :38-43 (correction: civil, evaluation-only, no clock/zone in comparisons, decide default zone). |
 | b11 | A zone change should not force cache invalidation | b:87-89 (item 13) | REASONING GAP | True only after ticket 19's cutover. Today a zone change does alter persisted derived data (a12, a13) with no invalidation trigger; b states the post-cutover rule without the interim hazard. See E4. |
 
@@ -132,7 +132,7 @@ contradicted by code. "Brief" is [brief.md](./brief.md).
 
 - **E1. The ticket-20 layering line is still treated as a functions-only ruling
   inside b.** The text exists
-  ([schema note typing and validation](../../issues/20-schema-note-typing-and-validation.md):72),
+  ([schema note typing and validation](../../tickets/20-schema-note-typing-and-validation.md):72),
   but its upstream
   ([IWE research](../12-iwe-core-and-hosts-architecture.md):278-279) says
   "explicit functions **or thin structs**", and brief 0.1 withdraws the
@@ -142,10 +142,10 @@ contradicted by code. "Brief" is [brief.md](./brief.md).
   reading, and the grilling script's F1 default (brief:196-198) would import it
   through the back door. Re-read the ruling as "no service-locator mega-context
   at leaves"; whether the app layer is objects or functions belongs to
-  [workspace host and composition](../../issues/33-workspace-host-and-composition.md).
+  [workspace host and composition](../../tickets/33-workspace-host-and-composition.md).
 - **E2. "Judged sound" for `Cwd`/`CwdGuard` is a (D) premise doing (R) work.**
   The phrase is the open ticket's own framing
-  ([ticket 21](../../issues/21-ambient-environment-and-execution-context.md):17-18);
+  ([ticket 21](../../tickets/21-ambient-environment-and-execution-context.md):17-18);
   b item 9 and d's transfer paragraph (d:159-163) cite it as if an audit had
   happened. Round 1 contains no failure-mode analysis beyond a:121's [H] note
   that a non-cooperating relative-path reader can still race. H4 must be grilled
@@ -161,7 +161,7 @@ contradicted by code. "Brief" is [brief.md](./brief.md).
   `/etc/localtime`).
 - **E4. The interim zone-vs-cache hazard is unstated in b.** b:87-89 asserts a
   zone change should not invalidate the cache; that is only true after
-  [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)'s
+  [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)'s
   cutover. Today the index persists zone-derived `day` and naive-derived
   instants (a12, a13) with no zone-aware invalidation, so a machine-zone change
   can produce mixed-zone rows silently. T6/F6 needs an explicit interim row:

@@ -132,6 +132,6 @@ configured to deny native writes."
 ## 6. Outcome
 
 Folded into
-[ticket 20's Answer](../../../issues/20-schema-note-typing-and-validation.md)
+[ticket 20's Answer](../../../tickets/20-schema-note-typing-and-validation.md)
 (agent guardrail): hooks withdrawn as a design basis, tiered channels, MCP gate
 strength rule, rejected mechanisms.

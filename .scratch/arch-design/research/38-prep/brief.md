@@ -1,7 +1,7 @@
 # Ticket 38 research brief — Body-section schemas
 
 Ticket:
-[Should schemas also constrain note body sections, and how?](../../arch-design/issues/38-body-section-schemas.md).
+[Should schemas also constrain note body sections, and how?](../../tickets/38-body-section-schemas.md).
 Type: grilling. Status: claimed. This brief records the options before scope
 approval. The ticket records the approved outline scope.
 

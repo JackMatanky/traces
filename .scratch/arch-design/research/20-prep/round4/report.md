@@ -4,7 +4,7 @@ Six scouts (`A-` to `F-` in this directory) searched Obsidian plugins, PKM class
 systems, CMS frontmatter schemas, schema languages and linters, wikis and graph
 systems, and agent/MCP vault tools. This file records what the orchestrator
 re-checked, where the scouts disagree or over-reach, and what it means for
-[ticket 20's Answer](../../../issues/20-schema-note-typing-and-validation.md).
+[ticket 20's Answer](../../../tickets/20-schema-note-typing-and-validation.md).
 Tags: [V] read by the orchestrator (URL given), [S] scout claim not re-read, [H]
 recollection. The author's vault is not evidence anywhere in this file.
 
@@ -87,7 +87,7 @@ recollection. The author's vault is not evidence anywhere in this file.
 ## 6. Outcome
 
 Recorded in
-[ticket 20's Answer](../../../issues/20-schema-note-typing-and-validation.md):
+[ticket 20's Answer](../../../tickets/20-schema-note-typing-and-validation.md):
 order-independent multi-class rule, multiple `extends` parents kept, `global` as
 a lowest-precedence layer with its own code family, class binding by tag and
 path (an explicit known class suppresses bindings), `hint`, the exit-code split,

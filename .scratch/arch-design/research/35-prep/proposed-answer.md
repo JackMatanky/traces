@@ -1,7 +1,7 @@
 # Ticket 35 proposed answer
 
 Ticket: [Single crate or workspace, and what is the public
-surface?](../../arch-design/issues/35-crate-topology-and-public-surface.md)
+surface?](../../tickets/35-crate-topology-and-public-surface.md)
 
 This file is a proposal. It changes no ticket. A fact marked [V] comes from a
 measurement, the code, a prototype, or a primary source. A fact marked [H] is a

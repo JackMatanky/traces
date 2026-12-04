@@ -3,7 +3,7 @@
 <!-- rumdl-disable MD013 -->
 
 Superseded where it differs from [ticket 20's
-Answer](../../../issues/20-schema-note-typing-and-validation.md): severities
+Answer](../../../tickets/20-schema-note-typing-and-validation.md): severities
 belong to ticket 32, and the delta key omits the element index. Its sketches
 assume `NoteFieldValue: Hash`, which ticket 19 rules out.
 

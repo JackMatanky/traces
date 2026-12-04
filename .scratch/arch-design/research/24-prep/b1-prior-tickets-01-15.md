@@ -20,7 +20,7 @@ proposal, not an accepted decision. The source revision matters: research 01 and
 - [V] The template `QuerySet` already holds a plan and an `Arc` to base rows.
   Chaining does not copy rows. Source:
   `../01-verify-load-bearing-claims.md:75-81`;
-  `../../issues/06-research-query-plan-precedent.md:24`. Topic A; also C.
+  `../../tickets/06-research-query-plan-precedent.md:24`. Topic A; also C.
 - [V] Dataview selects candidates from in-memory tag sets, folder tries, and
   link maps before it reads page data. Obsidian Tasks scans all tasks in memory.
   Source: `../06-query-plan-precedent.md:24-33`. Topic A; also D.
@@ -37,14 +37,14 @@ proposal, not an accepted decision. The source revision matters: research 01 and
 - [V] IWE has a CLI, an LSP, and an MCP server over shared core operations. Its
   read queries live in the app library. Source:
   `../12-iwe-core-and-hosts-architecture.md:9-56`;
-  `../../issues/12-research-iwe-core-and-hosts-architecture.md:67-77`. Topic A;
+  `../../tickets/12-research-iwe-core-and-hosts-architecture.md:67-77`. Topic A;
   also F.
 - [V] IWE's CLI rebuilds its in-memory graph for every call; its servers build
   once and update the graph. It has no persistent cache. Source:
   `../12-iwe-core-and-hosts-architecture.md:85-97`. Topic A; also B.
 - [V] IWE's query document has YAML or JSON form. Ticket 13 sends the
   host-facing serialization question to ticket 26. Source:
-  `../../issues/13-research-iwe-query-schema-and-agent-write-gating.md:58-66`.
+  `../../tickets/13-research-iwe-query-schema-and-agent-write-gating.md:58-66`.
   Topic A; also F.
 
 ## B. Read model, generation, and failure
@@ -63,15 +63,15 @@ proposal, not an accepted decision. The source revision matters: research 01 and
 - [V] IWE's LSP puts an open buffer directly in its only graph and ignores disk
   events for that key. It has no persisted generation to reconcile. Source:
   `../12-iwe-core-and-hosts-architecture.md:103-122`;
-  `../../issues/12-research-iwe-core-and-hosts-architecture.md:78-83`. Topic B.
+  `../../tickets/12-research-iwe-core-and-hosts-architecture.md:78-83`. Topic B.
 - [V] IWE measures a 705 ms cold load at 20,000 synthetic notes on an M3 Pro.
   Its corpus has about 700 B per note. This is not a direct comparison with
   Traces. Source: `../12-iwe-core-and-hosts-architecture.md:147-160`;
-  `../../issues/12-research-iwe-core-and-hosts-architecture.md:82-89`. Topic B.
+  `../../tickets/12-research-iwe-core-and-hosts-architecture.md:82-89`. Topic B.
 - [V] Research 05 records Git's racy timestamp guard. It also records a missing
   guard in Traces' stat delta. Ticket 25 owns that question. Source:
   `../05-freshness-fingerprint-precedent.md:50-53,76-77`;
-  `../../issues/05-research-freshness-fingerprint-precedent.md:9-15`. Topic B.
+  `../../tickets/05-research-freshness-fingerprint-precedent.md:9-15`. Topic B.
 - [V] Fileclass invalidates a memoized Base query when a `.base` file changes.
   It reads frontmatter through Obsidian's metadata cache. This is a host cache,
   not a redb generation rule. Source:
@@ -103,7 +103,7 @@ proposal, not an accepted decision. The source revision matters: research 01 and
   schemas. It described separate advisory checks after indexing. This was a
   research hypothesis, not a rule from ticket 03. Source:
   `../03-coercion-validation-precedent.md:84-96`;
-  `../../issues/03-research-coercion-validation-precedent.md:19-22`. Topic D.
+  `../../tickets/03-research-coercion-validation-precedent.md:19-22`. Topic D.
 - [V] Research 11 names four redb tables. They map paths by tag, paths by class,
   tags by path, and classes by path. Its point-query test uses this store path.
   Source: `../11-performance-evidence.md:37-59`. Topic D.
@@ -131,19 +131,19 @@ proposal, not an accepted decision. The source revision matters: research 01 and
   equality is false. It uses ICU text collation for sorting. Index candidates
   must match filter equality, not sort order. Source:
   `../13-iwe-query-schema-and-agent-write-gating.md:45-60`;
-  `../../issues/13-research-iwe-query-schema-and-agent-write-gating.md:63-66`.
+  `../../tickets/13-research-iwe-query-schema-and-agent-write-gating.md:63-66`.
   Topic D.
 - [V] Fileclass gets class bindings from explicit frontmatter, tags, paths,
   bookmarks, and views. Its class merge lets a later, lower-ranked binding
   override an earlier one. A test does not check that collision. Source:
   `../14-fileclass-model-binding-and-validation.md:40-71`;
-  `../../issues/14-research-fileclass-model-binding-and-validation.md:75-95`.
+  `../../tickets/14-research-fileclass-model-binding-and-validation.md:75-95`.
   Topic D.
 - [V] IWE's body validator takes a recursive section tree, while Traces stores
   flat headings. The validator has no source spans or token counter. Ticket 15
   found poor fit. Source:
   `../15-schematter-validator-and-document-schema.md:24-38,40-62,90-106`;
-  `../../issues/15-research-schematter-validator-and-document-schema.md:49-71`.
+  `../../tickets/15-research-schematter-validator-and-document-schema.md:49-71`.
   Topic D.
 
 ## E. Index totality
@@ -212,7 +212,7 @@ proposal, not an accepted decision. The source revision matters: research 01 and
   not test 50,000 notes, second-process access, host memory, facet sizes,
   temporal encoding, or boxed task payloads. Source:
   `../11-performance-evidence.md:37-53,74-80,115-123,204-229,306-341`;
-  `../../issues/24-index-read-model-and-query-execution.md:129-140`. Topics A,
+  `../../tickets/24-index-read-model-and-query-execution.md:129-140`. Topics A,
   B, D.
 
 ## Conflicts and gaps
@@ -222,19 +222,19 @@ proposal, not an accepted decision. The source revision matters: research 01 and
   resolution. Ticket 24 notes this conflict but leaves the link-graph choice
   open. Source: `../05-freshness-fingerprint-precedent.md:68-77`;
   `../11-performance-evidence.md:89-111`;
-  `../../issues/24-index-read-model-and-query-execution.md:331-333`. Topic D.
+  `../../tickets/24-index-read-model-and-query-execution.md:331-333`. Topic D.
 - [V] Research 05 favors a pure memory path. Research 06 says a cold CLI cannot
   afford a full load. Research 11 measures 74.22 ms and 38.67 MB at 20,000
   notes; the memory limit remains open. Ticket 24 records the time correction.
   Source: `../05-freshness-fingerprint-precedent.md:101-104`;
   `../06-query-plan-precedent.md:79-85`; `../11-performance-evidence.md:44-53`;
-  `../../issues/24-index-read-model-and-query-execution.md:327-330`. Topics A,
+  `../../tickets/24-index-read-model-and-query-execution.md:327-330`. Topics A,
   B.
 - [V] Research 06 proposes a new lazy template builder to prevent row copies.
   Ticket 06 and research 01 correct this: chaining already copies no rows.
   Ticket 24 must not use that cost as a reason to replace a path. Source:
   `../06-query-plan-precedent.md:70-72`;
-  `../../issues/06-research-query-plan-precedent.md:24`;
+  `../../tickets/06-research-query-plan-precedent.md:24`;
   `../01-verify-load-bearing-claims.md:75-81`. Topic A.
 - [V] Research 02 reports a 64 B old note value and 56 B field value. Research
   11 measures 80 B for the old note value and 72 B for the field value on its
@@ -246,7 +246,7 @@ proposal, not an accepted decision. The source revision matters: research 01 and
   Ticket 24 fixes this later boundary. Source:
   `../10-document-model-spans-precedent.md:85-92,117-120`;
   `../../map.md:365-376`;
-  `../../issues/24-index-read-model-and-query-execution.md:149-153`. Topic D.
+  `../../tickets/24-index-read-model-and-query-execution.md:149-153`. Topic D.
 - [H] Research 10 proposes separate item fields without a note-level roll-up.
   Ticket 23 keeps note-level tags and inline fields. The row plan must state how
   the page and item rows get item metadata without changing results. Source:
@@ -257,27 +257,27 @@ proposal, not an accepted decision. The source revision matters: research 01 and
   the new index-owned policy. Source:
   `../05-freshness-fingerprint-precedent.md:1-3`;
   `../01-verify-load-bearing-claims.md:1-3,49-54`;
-  `../../issues/24-index-read-model-and-query-execution.md:153-159`. Topic B.
+  `../../tickets/24-index-read-model-and-query-execution.md:153-159`. Topic B.
 - [H] Tickets 01-15 supply no measured two-process redb lock behavior and no
   tested rule for simultaneous writers with different policies. Ticket 24 asks
   for both; its facts mark the lock behavior unchecked. Source:
-  `../../issues/24-index-read-model-and-query-execution.md:31-39,190-192`;
+  `../../tickets/24-index-read-model-and-query-execution.md:31-39,190-192`;
   `../11-performance-evidence.md:306-341`. Topic B.
 - [H] Tickets 01-15 do not measure the other source shapes or facet decode
   sizes. They do not measure 50,000-note host memory or release sorted-order
   checks. Ticket 24 calls for these measurements. Source:
-  `../../issues/24-index-read-model-and-query-execution.md:129-140`;
+  `../../tickets/24-index-read-model-and-query-execution.md:129-140`;
   `../11-performance-evidence.md:37-53`. Topics A, B, D, E.
 - [H] Ticket 14's tag and path class binding comes from Fileclass as precedent.
   It does not test whether Traces' frontmatter-only class axis can select bound
   classes. Ticket 24 delegates class expansion to query time and leaves the
   explicit-class exclusion lookup open. Source:
   `../14-fileclass-model-binding-and-validation.md:40-71`;
-  `../../issues/24-index-read-model-and-query-execution.md:253-263`. Topic A;
+  `../../tickets/24-index-read-model-and-query-execution.md:253-263`. Topic A;
   also D.
 - [H] Research 08 and 12 describe possible crate and app boundaries. They do not
   decide if one `IndexStore` type must split into engine and repository. Ticket
   24 still owns that choice. Source:
   `../08-errors-topology-precedent.md:84-104`;
   `../12-iwe-core-and-hosts-architecture.md:9-56`;
-  `../../issues/24-index-read-model-and-query-execution.md:80-83`. Topic F.
+  `../../tickets/24-index-read-model-and-query-execution.md:80-83`. Topic F.

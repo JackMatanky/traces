@@ -1,4 +1,4 @@
-# Research for [What does a durable index repair journal cost and save?](../issues/26-measure-index-recovery-journal.md)
+# Research for [What does a durable index repair journal cost and save?](../tickets/26-measure-index-recovery-journal.md)
 
 This note records evidence and tentative grilling decisions.
 It does not choose a journal.
@@ -66,29 +66,29 @@ Check all index-affecting changes again before the measurements.
 ## A. Decision boundaries
 
 - [V] [What counts as the externally observable
-  surface?](../issues/16-grilling-compatibility-envelope.md) freezes index
+  surface?](../tickets/16-grilling-compatibility-envelope.md) freezes index
   results against a fresh parse. A journal must obey this rule. The BDD case
   "Deleting the index store preserves query results" pins one consequence. See
   `tests/features/index/index-store.feature:17-25`.
 - [V]
-  [What is the index read model?](../issues/24-index-read-model-and-query-execution.md)
+  [What is the index read model?](../tickets/24-index-read-model-and-query-execution.md)
   keeps `Durability::None` and says that the store is a rebuildable cache. It
   keeps durability and locking inside the adapter (rule 5). It chose `None`. It
   did not compare the total cost of open, commit and drop with `Immediate`.
 - [V] [Does the landed freshness model
-  stand?](../issues/25-index-freshness-and-invalidation.md) decouples this
+  stand?](../tickets/25-index-freshness-and-invalidation.md) decouples this
   ticket. It says a crash leaves a no-op refresh of the uncommitted files. It
   drops `commit_nonce` and the unwritable latch. It keeps store identity,
   the `racy` bit and the rule that only a writer that decided to rebuild may
   delete a store file.
 - [V] [How should open editor buffers relate to the persisted
-  index?](../issues/28-live-buffer-and-persisted-index-consistency.md) says that
+  index?](../tickets/28-live-buffer-and-persisted-index-consistency.md) says that
   a host holds the store only during a refresh and a persist. A replay must
   change the revision of the store.
 - [V] Ticket 22 gives `init` an undo journal. Ticket 20 lists a bounded undo
   journal for agent writes. Both protect vault files. This ticket concerns a
   derived cache. The two kinds must not share code or names.
-- [V] [Ticket 36](../issues/36-reconcile-decisions-and-audit-coverage.md) now
+- [V] [Ticket 36](../tickets/36-reconcile-decisions-and-audit-coverage.md) now
   waits for this ticket. The ticket handoff adds the follow-on rule.
 
 ## B. What a stop loses

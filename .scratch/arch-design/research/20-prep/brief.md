@@ -9,7 +9,7 @@ I or a scout read, [H] inference, [P] proposal. Nothing here is a decision; it
 is the menu for the grilling.
 
 Status: superseded in part by [ticket 20's
-Answer](../../issues/20-schema-note-typing-and-validation.md) and the round-3
+Answer](../../tickets/20-schema-note-typing-and-validation.md) and the round-3
 [synthesis](./round3/report.md). The consumer-module recommendation (V1 in
 section 4 and Q1) is withdrawn; the checker lives in `schema`. The author's
 vault facts cited here are one example, not evidence.

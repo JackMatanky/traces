@@ -1,7 +1,7 @@
 # Proposed amendment to the ticket 31 answer
 
 Ticket: [What is the template engine boundary with query, schema, temporal,
-and the host?](../../arch-design/issues/31-template-engine-boundary.md)
+and the host?](../../tickets/31-template-engine-boundary.md)
 
 This file is a proposal. It changes no ticket. It follows a goal check for
 performance, user friendliness, flexibility, maintainability, and

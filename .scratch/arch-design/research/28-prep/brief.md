@@ -1,7 +1,7 @@
 # Ticket 28 prep: brief and breakdown
 
 this prep gives evidence and candidate designs for the grilling of
-`issues/28-live-buffer-and-persisted-index-consistency.md`. this prep decides
+`tickets/28-live-buffer-and-persisted-index-consistency.md`. this prep decides
 nothing. the user answers the grilling questions.
 
 ## layout

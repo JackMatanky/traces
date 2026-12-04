@@ -6,9 +6,9 @@ wrapper, and TTY at the terminal dialog adapter. The index database is
 **project-local**, not under the state directory. The most consequential
 unexpected coupling is that the *current* index still records zone-derived file
 dates and parses naive YAML dates into instants;
-[coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)
+[coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)
 describes a destination, not code already landed. This is research for
-[explicit execution context](../../issues/21-ambient-environment-and-execution-context.md),
+[explicit execution context](../../tickets/21-ambient-environment-and-execution-context.md),
 not a decision.
 
 Notation: [V] source or inspected diff; [H] inference, especially proposed
@@ -61,7 +61,7 @@ strings through `DateTimeValue::parse_iso`; `src/temporal/datetime.rs:559-569`
 resolves naive strings into UTC. `src/index/service.rs:329-356` parses notes on
 Rayon workers and persists them, while `src/file.rs:66-98` persists
 creation-derived local `day`. [V] The
-[coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)
+[coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)
 says *future* naive values are civil; until its cutover, zone affects index
 contents. [H] A main-thread `ZoneGuard` does not propagate to Rayon worker
 threads because the override is thread-local; indexed notes parsed on workers
@@ -181,7 +181,7 @@ crates.
    through every refresh plan frame; explicit constructor + `scan` seam is the
    lower-bound change. Zone-dependent `FileMeta::derive_day` and note
    classification need a *separate* index parsing decision **until**
-   [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)
+   [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)
    lands.
 4. CLI query: `refresh_query` → `run_query_builder_from_store` →
    `QueryService::run_from_store(&self,store,builder)` →
@@ -328,7 +328,7 @@ of these mechanisms freezes template `now`.
    frontmatter datetime strings resolve during parallel index parsing
    (`src/note/metadata.rs:56-72`, `src/field.rs:769-782`,
    `src/index/service.rs:329-356`). This contradicts a literal reading of the
-   [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)
+   [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)
    as current behavior; it is a future cutover. Index database itself remains
    project-local (`src/index/store.rs:154-189`), so global `TRACES_STATE_DIR` is
    not its path.
@@ -396,7 +396,7 @@ of these mechanisms freezes template `now`.
   stale; ask whether these values bind to host, workspace, operation, or
   evaluation.
 - [P] Critical sequencing: before enforcing
-  [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)'s
+  [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)'s
   “zone only at evaluation,” remove zone-dependent persisted `FileMeta.day` and
   naive-datetime UTC coercion (or reclassify their intended semantics). Without
   that prerequisite, an evaluation-only context promises determinism the present

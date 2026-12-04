@@ -1,7 +1,7 @@
 # Ticket 39 proposed answer
 
 Ticket:
-[How does Traces version and release the codebase?](../../arch-design/issues/39-codebase-versioning-and-release.md)
+[How does Traces version and release the codebase?](../../tickets/39-codebase-versioning-and-release.md)
 
 This file is a proposal. It changes no ticket. Evidence sits in
 [the research notes](./notes.md). A working prototype sits beside this file:

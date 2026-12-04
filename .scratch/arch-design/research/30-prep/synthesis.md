@@ -1,7 +1,7 @@
 # Temporal synthesis: evidence, alternatives, recommendations
 
 Integration-owner synthesis for
-[Where do temporal, format dialects and calendar helpers belong?](../../issues/30-temporal-boundary-and-dialects.md).
+[Where do temporal, format dialects and calendar helpers belong?](../../tickets/30-temporal-boundary-and-dialects.md).
 Baseline revision: `971bdd5729d9d5f51a1bd6fed46bab6947df936a`.
 This file prepares the grilling. It does not resolve the ticket.
 The source descriptions refer to the recorded baseline and later named

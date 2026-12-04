@@ -4,7 +4,7 @@ Crate-source check for [ticket 30][t30].
 The file confirms or rejects the claims in [synthesis.md](./synthesis.md),
 questions 9 to 12. This file does not resolve the ticket.
 
-[t30]: ../../issues/30-temporal-boundary-and-dialects.md
+[t30]: ../../tickets/30-temporal-boundary-and-dialects.md
 
 Every claim carries a tag. [V] marks a named source read or recorded probe
 result. [H] marks a hypothesis. [P] marks a proposal for the grilling.

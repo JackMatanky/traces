@@ -1,4 +1,6 @@
-# Research: Precedents in Error Architecture, Component Topology, Diagnostics, and Test Seams
+# Research: Precedents in Error Architecture, Component
+
+## Topology, Diagnostics, and Test Seams
 
 > **Re-verification note (main @ `207cc3fb`).** Counts changed after `207cc3fb`:
 > `traces::testing` now exposes **46** identifiers (was 45),
@@ -10,7 +12,8 @@
 > file describes.
 
 Research ticket:
-`.scratch/arch-design/issues/08-research-errors-topology-precedent.md`  
+`.scratch/arch-design/tickets/08-research-errors-topology-precedent.md`
+
 Scope: Comparative study of error handling, diagnostics, crate boundaries, and
 test seams across 7 mature Rust codebases: **rustc**, **Ruff**, **uv**,
 **Cargo**, **gitoxide**, **rumdl**, and **jj**. All citations reference real
@@ -18,9 +21,9 @@ source paths and symbols verified from shallow clones.
 
 ---
 
-## 1. Verified Implementation Across Comparables
+### 1. Verified Implementation Across Comparables
 
-### rustc (Compiler & Tooling Engine)
+#### rustc (Compiler & Tooling Engine)
 
 - **Diagnostic ownership & codes [V]**: Diagnostic codes are owned by the
   compiler infrastructure, not the driver. `rustc_errors::codes::ErrCode`
@@ -42,7 +45,7 @@ source paths and symbols verified from shallow clones.
   Spans and suggestions remain strongly typed throughout compilation and are
   never flattened to strings before rendering.
 
-### Ruff (Python Linter, Formatter & Language Server)
+#### Ruff (Python Linter, Formatter & Language Server)
 
 - **Topology [V]**: Multi-crate workspace with ~40 crates (`Cargo.toml:1-50`).
   Core execution crates (`ruff_linter`, `ruff_workspace`, `ruff_formatter`) are
@@ -69,7 +72,7 @@ source paths and symbols verified from shallow clones.
   (`crates/*_integration_tests`, `crates/ruff_mdtest`). Internal APIs are never
   exposed through a public CLI facade.
 
-### uv (Python Package Manager & Workspace Host)
+#### uv (Python Package Manager & Workspace Host)
 
 - **Topology [V]**: Fine-grained workspace of 92 crates (`crates/uv-*`). Every
   crate defines a local `thiserror` enum (e.g., `uv_resolver::ResolveError`,
@@ -88,7 +91,7 @@ source paths and symbols verified from shallow clones.
 - **Test seams [V]**: Dedicated `crates/uv-test` and `crates/uv-bench` crates
   inside the workspace.
 
-### Cargo (Rust Package Manager)
+#### Cargo (Rust Package Manager)
 
 - **Topology [V]**: Hybrid architecture. The root `cargo` crate (~80k SLoC)
   contains the core engine and CLI commands. Reusable utilities are split into
@@ -109,7 +112,7 @@ source paths and symbols verified from shallow clones.
   in `benches/benchsuite` import `cargo_test_support::*`. Cargo exposes zero
   private engine types under `cfg(test)` feature flags in its root crate.
 
-### gitoxide (Git Implementation & Tooling)
+#### gitoxide (Git Implementation & Tooling)
 
 - **Topology [V]**: 60+ modular crates (`gix-*`). Plumbing crates define
   localized `thiserror` enums (`gix_config::Error`, `gix_odb::find::Error`). The
@@ -124,7 +127,7 @@ source paths and symbols verified from shallow clones.
 - **Test seams [V]**: Shared fixture and repository test utilities live in
   `tests/tools/Cargo.toml` as `gix-testtools` (`version = "0.22.0"`).
 
-### rumdl (Markdown Linter & Formatter)
+#### rumdl (Markdown Linter & Formatter)
 
 - **Topology [V]**: Single crate with 341,245 SLoC in `src/` (`Cargo.toml:1-27`
   defines `[package] name = "rumdl"`, `[lib] name = "rumdl_lib"`,
@@ -140,7 +143,7 @@ source paths and symbols verified from shallow clones.
   `test-utils` feature, no `#[expect(private_interfaces)]`, and zero baseline
   token tracking.
 
-### jj (Jujutsu VCS)
+#### jj (Jujutsu VCS)
 
 - **Topology [V]**: 7-crate workspace (`Cargo.toml:3-13`): `cli` (`jj-cli`),
   `lib` (`jj-lib`), `lib/testutils` (`jj-testutils`), `core`, `dsl`.
@@ -165,7 +168,7 @@ source paths and symbols verified from shallow clones.
 
 ---
 
-## 2. Invariants and Invariant Ownership
+### 2. Invariants and Invariant Ownership
 
 | Invariant | rustc | Ruff | uv | Cargo | gitoxide | rumdl | jj | Traces (Current) |
 |---|---|---|---|---|---|---|---|---|
@@ -177,9 +180,9 @@ source paths and symbols verified from shallow clones.
 
 ---
 
-## 3. Tradeoffs and Costs Paid
+### 3. Tradeoffs and Costs Paid
 
-### Fine-Grained Multi-Crate Workspaces (Ruff, uv, gitoxide)
+#### Fine-Grained Multi-Crate Workspaces (Ruff, uv, gitoxide)
 
 - **Gains [H]**: Independent crate compile units; strict boundary enforcement;
   zero visibility leakage between CLI and engine; secondary consumers (e.g.
@@ -188,7 +191,7 @@ source paths and symbols verified from shallow clones.
   forwarding, dependency synchronization across 40–92 `Cargo.toml` files).
   Changes spanning multiple tiers touch multiple crates.
 
-### Single-Crate Monoliths with Open Libraries (rumdl)
+#### Single-Crate Monoliths with Open Libraries (rumdl)
 
 - **Gains [H]**: Zero package coordination overhead; instant global refactoring;
   fast whole-program optimization (fat LTO); trivial test and benchmark access
@@ -197,7 +200,7 @@ source paths and symbols verified from shallow clones.
   compilation times if modularity slips; inability to link a lightweight subset
   from a separate binary without pulling the whole crate.
 
-### Dynamic Error Chaining vs Static Monolithic Enums (Cargo, uv, jj vs Traces)
+#### Dynamic Error Chaining vs Static Monolithic Enums (Cargo, uv, jj vs Traces)
 
 - **Gains [H]**: Using a struct facade (`CommandError` with `dyn Error` or
   `anyhow::Error` with cause-chain downcasting) eliminates the need for a
@@ -207,7 +210,7 @@ source paths and symbols verified from shallow clones.
 - **Costs [V]**: Exhaustive compile-time pattern matching across all possible
   errors is sacrificed in favor of dynamic runtime downcasting.
 
-### Dedicated Test-Support Crates vs `test-utils` Feature Backdoors
+#### Dedicated Test-Support Crates vs `test-utils` Feature Backdoors
 
 - **Gains [H]**: Creating a workspace test-support crate (`gix-testtools`,
   `cargo-test-support`, `jj-testutils`, `ruff_benchmark`) isolates test fixtures
@@ -218,7 +221,7 @@ source paths and symbols verified from shallow clones.
 
 ---
 
-## 4. Transferable Lessons for Traces
+### 4. Transferable Lessons for Traces
 
 1. **Decouple Diagnostic Presentation from Operational Failure Propagation [H]**:
    - Every comparable cleanly separates *rich diagnostics* (rules, syntax,
@@ -254,7 +257,7 @@ source paths and symbols verified from shallow clones.
 
 ---
 
-## 5. Lessons That Do NOT Transfer to Traces
+### 5. Lessons That Do NOT Transfer to Traces
 
 1. **Extreme 60–90 Crate Micro-Decomposition (uv / gitoxide) [H]**:
    - uv and gitoxide split every minor capability into its own crate because
@@ -280,9 +283,9 @@ source paths and symbols verified from shallow clones.
 
 ---
 
-## 6. Impact on Strategic Redesign Hypotheses
+### 6. Impact on Strategic Redesign Hypotheses
 
-### [H1] Multi-Crate Workspace Decomposition (survey/cross-cutting.md:48)
+#### [H1] Multi-Crate Workspace Decomposition (survey/cross-cutting.md:48)
 
 - **Challenge / Nuance [H]**: The scout hypothesis advocated splitting Traces
   into 5–6 workspace crates (`traces-core`, `traces-note`, `traces-index`,
@@ -299,7 +302,7 @@ source paths and symbols verified from shallow clones.
   - Splitting purely along the 10 topological tiers is unnecessary and adds high
     coordination overhead.
 
-### [H3] / [H5] Decompose Monolithic `CliError` (survey/cli.md:49, cross-cutting.md:72)
+#### [H3] / [H5] Decompose Monolithic `CliError` (survey/cli.md:49, cross-cutting.md:72)
 
 - **Direct Confirmation [H]**: The 1,776-line `CliError` enum in
   `src/cli/error.rs` is an architectural anomaly compared to all 7 comparables.
@@ -312,14 +315,16 @@ source paths and symbols verified from shallow clones.
   - Enables commands to return standard `Result<(), CommandError>` with
     localized hint attachment.
 
-### [H4] In-Band `BrokenPipe` Detection (survey/cli.md:55)
+#### [H4] In-Band `BrokenPipe` Detection (survey/cli.md:55)
 
 - **Direct Confirmation [V]**: Verified directly from
   `crates/ruff/src/main.rs:56-61` and `jj/cli/src/command_error.rs:239-242`.
   Both production CLIs catch `io::ErrorKind::BrokenPipe` at the driver boundary
   and exit 0 silently.
 
-### Pseudo-Public `traces::testing` Backdoor & `pub-tokens.txt` (survey/cross-cutting.md:35, 43)
+#### Pseudo-Public `traces::testing` Backdoor &
+
+#### `pub-tokens.txt` (survey/cross-cutting.md:35, 43)
 
 - **Direct Challenge [H]**: Across all 7 comparables, *not one codebase* uses a
   `pub mod testing` backdoor guarded by 1,528 frozen visibility tokens in

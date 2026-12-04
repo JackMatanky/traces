@@ -3,7 +3,7 @@
 - **Topic:** Architectural investigation of IWE (`iwe-org/iwe`) data language,
   document schema, query core, search, and MCP write gating for Traces.
 - **Ticket:** [ticket
-  13](../issues/13-research-iwe-query-schema-and-agent-write-gating.md).
+  13](../tickets/13-research-iwe-query-schema-and-agent-write-gating.md).
 - **Sources Examined:** Pre-split tree `/tmp/iwe/` and original digests in
   `docs/digests/iwe-org-iwe-*digest.txt` (`crates/liwe/`, `crates/diwe/`,
   `crates/iwec/`, `crates/iwe/`, `docs/`).

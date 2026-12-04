@@ -123,7 +123,7 @@ zk *source* digests respectively; all other files are named in full in the rows.
 1. **What must be explicit?** [P] At minimum, pass an evaluation-scoped temporal
    value (one instant plus one chosen zone) to relative-date resolution,
    sort-key/operand building and template rendering. Align with
-   [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md) :
+   [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md) :
    no clock or system-zone reads in comparison. Decide separately whether
    filesystem roots/env policy need a named process-level object; the digest
    evidence does not require *one* omnipresent `ExecutionContext` .

@@ -1,7 +1,7 @@
 # Ticket 23 prep: brief and breakdown
 
 This prep gives evidence and candidate designs for the grilling of
-`issues/23-note-document-model.md`. This prep decides nothing. The user answers
+`tickets/23-note-document-model.md`. This prep decides nothing. The user answers
 the grilling questions.
 
 ## Layout

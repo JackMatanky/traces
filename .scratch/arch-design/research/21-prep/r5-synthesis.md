@@ -1,7 +1,7 @@
 # Ticket 21: adversarial review before locking decisions
 
 Status: historical stress test of tentative L1-L18; the subsequent
-[ticket 21 Answer](../../issues/21-ambient-environment-and-execution-context.md#answer)
+[ticket 21 Answer](../../tickets/21-ambient-environment-and-execution-context.md#answer)
 records the resolved decisions. [V] denotes observed source, executed
 prototype or measured result; [H] denotes inference. Migration effort is
 reported separately, never used as a design criterion.
@@ -51,7 +51,7 @@ reported separately, never used as a design criterion.
    discontinuities and supported timestamp limits.
 6. **Ticket 19's interval and field rules conflict with L13, not merely its
    prose.** [V]
-   [the comparison Answer](../../issues/19-coercion-and-comparison-policy.md)
+   [the comparison Answer](../../tickets/19-coercion-and-comparison-policy.md)
    lines 94-99 and 125-130 says Date-vs-civil is midnight, date *literals* are
    `[s,e]` inclusive, and field-vs-field remains midnight. L13 says a `Date` vs
    instant is a half-open interval. The old inclusive rule overlaps adjacent
@@ -216,14 +216,14 @@ unfinished [r4 host report](./r4-host-workspace-alternatives.md):
 The host scout did not compile its design suggestions or exercise same-root
 concurrent access and trust revocation; those remain risks, not observed
 failures. It also found that
-[ticket 20](../../issues/20-schema-note-typing-and-validation.md) leaves schema
+[ticket 20](../../tickets/20-schema-note-typing-and-validation.md) leaves schema
 definitions out of the index: swapping a schema service does not itself imply
 rebuilding the persisted index. This belongs in the handoff to
-[config lifecycle](../../issues/22-config-ownership-and-lifecycle.md),
-[index freshness](../../issues/25-index-freshness-and-invalidation.md),
-[path identity](../../issues/32-path-and-capability-model.md),
-[workspace composition](../../issues/33-workspace-host-and-composition.md) and
-[crate topology](../../issues/35-crate-topology-and-public-surface.md).
+[config lifecycle](../../tickets/22-config-ownership-and-lifecycle.md),
+[index freshness](../../tickets/25-index-freshness-and-invalidation.md),
+[path identity](../../tickets/32-path-and-capability-model.md),
+[workspace composition](../../tickets/33-workspace-host-and-composition.md) and
+[crate topology](../../tickets/35-crate-topology-and-public-surface.md).
 
 ## Revised design direction (provisional, not approval)
 
@@ -302,17 +302,17 @@ These are independent first-frontier decisions, **not** one bundled approval:
    intend to change existing CLI defaults as part of this ticket?
 
 Downstream decisions: config precedence and relative override semantics belong
-to [config lifecycle](../../issues/22-config-ownership-and-lifecycle.md) and
-[path identity](../../issues/32-path-and-capability-model.md); period
+to [config lifecycle](../../tickets/22-config-ownership-and-lifecycle.md) and
+[path identity](../../tickets/32-path-and-capability-model.md); period
 construction and skipped-day mapping to
-[temporal boundary](../../issues/30-temporal-boundary-and-dialects.md); schema
+[temporal boundary](../../tickets/30-temporal-boundary-and-dialects.md); schema
 service refresh versus persistent index identity to
-[index freshness](../../issues/25-index-freshness-and-invalidation.md); the
+[index freshness](../../tickets/25-index-freshness-and-invalidation.md); the
 frame carrier and UUID capability to
-[template boundary](../../issues/31-template-engine-boundary.md); host registry,
+[template boundary](../../tickets/31-template-engine-boundary.md); host registry,
 trust publication and crate placement to
-[workspace host](../../issues/33-workspace-host-and-composition.md) and
-[crate topology](../../issues/35-crate-topology-and-public-surface.md). Ticket
+[workspace host](../../tickets/33-workspace-host-and-composition.md) and
+[crate topology](../../tickets/35-crate-topology-and-public-surface.md). Ticket
 21 must establish invariants without prematurely selecting those
 implementations.
 

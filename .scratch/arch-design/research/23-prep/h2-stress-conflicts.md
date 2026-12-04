@@ -14,45 +14,45 @@ for checked text, [H] for inference, [P] for a proposal.
 
 | Decision | Ticket | Quote | Severity |
 |---|---|---|---|
-| Q1 | 18 | `NoteLink (syntax kind, span) is the editor-side type` [V: issues/18-value-model.md:260-261] | Low |
-| Q2 | 16 | `Frozen: vault-format parsing, index result equivalence with a fresh parse` [V: issues/16-grilling-compatibility-envelope.md:237-238] | High |
-| Q3 | 20 | `The app layer owns any merge of inline fields into that map` [V: issues/20-schema-note-typing-and-validation.md:122-123] | High |
-| Q3 | 19 | `Across brackets, == is false and != is true` [V: issues/19-coercion-and-comparison-policy.md:78-79] | Medium |
-| Q4 | 22 | `Make note own its parser input, so note no longer imports config` [V: issues/22-config-ownership-and-lifecycle.md:354-355] | None |
-| Q5 | 16 | `Frozen: vault-format parsing... The same files must parse to the same meaning` [V: issues/23-note-document-model.md:76-77] | None |
-| Q6 | 20 | `schema owns the pure, span-free rule over resolved effective fields` [V: issues/20-schema-note-typing-and-validation.md:298-299] | None |
-| Q7 | 31 | `A parse-time NaN-to-Null warning is a third` [V: issues/34-error-and-diagnostic-architecture.md:33] | None |
+| Q1 | 18 | `NoteLink (syntax kind, span) is the editor-side type` [V: tickets/18-value-model.md:260-261] | Low |
+| Q2 | 16 | `Frozen: vault-format parsing, index result equivalence with a fresh parse` [V: tickets/16-grilling-compatibility-envelope.md:237-238] | High |
+| Q3 | 20 | `The app layer owns any merge of inline fields into that map` [V: tickets/20-schema-note-typing-and-validation.md:122-123] | High |
+| Q3 | 19 | `Across brackets, == is false and != is true` [V: tickets/19-coercion-and-comparison-policy.md:78-79] | Medium |
+| Q4 | 22 | `Make note own its parser input, so note no longer imports config` [V: tickets/22-config-ownership-and-lifecycle.md:354-355] | None |
+| Q5 | 16 | `Frozen: vault-format parsing... The same files must parse to the same meaning` [V: tickets/23-note-document-model.md:76-77] | None |
+| Q6 | 20 | `schema owns the pure, span-free rule over resolved effective fields` [V: tickets/20-schema-note-typing-and-validation.md:298-299] | None |
+| Q7 | 31 | `A parse-time NaN-to-Null warning is a third` [V: tickets/34-error-and-diagnostic-architecture.md:33] | None |
 
 ## Decision Q1: Stored body spans and long-lived host
 
 The decision stores body spans in the shared `Note` [V:
-issues/23-note-document-model.md:17-22]. The LSP host loads all notes from
+tickets/23-note-document-model.md:17-22]. The LSP host loads all notes from
 `index.redb` at start-up [H].
 
 ### Conflicts with resolved tickets
 
 Ticket 18 states that `NoteLink` is the editor-side type [V:
-issues/18-value-model.md:260-261]. If `Note` stores spans, `NoteLink` is no
+tickets/18-value-model.md:260-261]. If `Note` stores spans, `NoteLink` is no
 longer editor-side only [H]. The shared `Note` holds `NoteLink` in persistence
 [P]. This conflict is low severity and needs only a name update [P].
 
 Ticket 16 classifies the `index.redb` layout as Free [V:
-issues/16-grilling-compatibility-envelope.md:239-240]. Adding spans to stored
+tickets/16-grilling-compatibility-envelope.md:239-240]. Adding spans to stored
 notes obeys Ticket 16 [V].
 
 ### Assumptions in open tickets
 
 Ticket 24 asks if the store keeps the whole `Note` or extracted facts [V:
-issues/24-index-read-model-and-query-execution.md:20-21]. Q1 answers this
+tickets/24-index-read-model-and-query-execution.md:20-21]. Q1 answers this
 question: the store persists `Note` with spans [P].
 
 Ticket 25 asks about note deserialization costs [V:
-issues/25-index-freshness-and-invalidation.md:36-39]. Q1 increases the
+tickets/25-index-freshness-and-invalidation.md:36-39]. Q1 increases the
 serialized record size by 4.3 percent [V:
 .scratch/arch-design/research/23-prep/g-probe-results.md:8-9].
 
 Ticket 35 needs the editor shape from an unsaved buffer [V:
-issues/28-live-buffer-and-persisted-index-consistency.md:9-14]. Q1 fixes this
+tickets/28-live-buffer-and-persisted-index-consistency.md:9-14]. Q1 fixes this
 need [P]. The parser builds the shared `Note` directly from an in-memory buffer
 [P].
 
@@ -76,7 +76,7 @@ spans when reading only frontmatter [H].
    `src/index/store.rs:41` to wipe old caches on start-up [P].
 3. Unsaved editor buffer. An unsaved buffer changes spans and content in memory
    [H]. The on-disk `index.redb` remains stale [V:
-   issues/28-live-buffer-and-persisted-index-consistency.md:9-13]. Smallest fix:
+   tickets/28-live-buffer-and-persisted-index-consistency.md:9-13]. Smallest fix:
    Ticket 35 routes LSP queries through an in-memory document overlay [P].
 
 ### Verdict
@@ -93,7 +93,7 @@ kind of list item [V: src/note/lists.rs:46-47].
 ### Conflicts with resolved tickets
 
 Ticket 16 sets `Frozen` status for vault-format parsing and index results [V:
-issues/16-grilling-compatibility-envelope.md:237-238]. If an accessor changes
+tickets/16-grilling-compatibility-envelope.md:237-238]. If an accessor changes
 field order or tag lookup, it breaks `Frozen` equivalence [H].
 
 ### Call site audit for Q2
@@ -183,24 +183,24 @@ owns the merge [P].
 
 Ticket 20 states: `The check takes a field map. The app layer owns any merge of
 inline fields into that map` [V:
-issues/20-schema-note-typing-and-validation.md:122-123]. Q3 says the note model
+tickets/20-schema-note-typing-and-validation.md:122-123]. Q3 says the note model
 owns the merge [P]. This is a direct contradiction [V]. Severity is High because
 it affects module boundaries [H].
 
 Ticket 19 states: `Across brackets, == is false and != is true` [V:
-issues/19-coercion-and-comparison-policy.md:78-79]. If multiple values always
+tickets/19-coercion-and-comparison-policy.md:78-79]. If multiple values always
 become a `List`, scalar equality filters fail [H]. For example, `WHERE author =
 "Alice"` evaluates to false when `author` is `List(["Alice", "Bob"])` [H]. Under
-`.first()`, it evaluated to true [V: issues/23-note-document-model.md:48-49].
+`.first()`, it evaluated to true [V: tickets/23-note-document-model.md:48-49].
 
 ### Assumptions in open tickets
 
 Ticket 36 expects `ResolvedFields::check(&FieldMap) -> Vec<Violation>` [V:
-issues/37-schema-internals-simplification.md:12]. The note model's effective map
+tickets/37-schema-internals-simplification.md:12]. The note model's effective map
 supplies this input directly [P].
 
 Ticket 26 needs row identity and projection for multi-value lists [V:
-issues/29-query-core-and-plan.md:17-18]. Ticket 26 must format lists into joined
+tickets/29-query-core-and-plan.md:17-18]. Ticket 26 must format lists into joined
 strings for tables [V: src/query/value.rs:36-40].
 
 ### Hidden costs
@@ -208,7 +208,7 @@ strings for tables [V: src/query/value.rs:36-40].
 Queries with equality filters on multi-value fields will stop matching rows [H].
 Users must change `WHERE key = "val"` to `WHERE contains(key, "val")` [H].
 Ticket 16 treats fixing `.first()` as an accepted change-table row [V:
-issues/23-note-document-model.md:85-86].
+tickets/23-note-document-model.md:85-86].
 
 ### Edge cases
 
@@ -220,9 +220,9 @@ issues/23-note-document-model.md:85-86].
 2. Multi-value inline field with mixed types. Body contains `count:: 10` and
    `count:: "ten"`. The accessor produces `List([Int(10), String("ten")])` [P].
    Ticket 19 permits heterogeneous lists [V:
-   issues/19-coercion-and-comparison-policy.md:77]. Relational comparisons on
+   tickets/19-coercion-and-comparison-policy.md:77]. Relational comparisons on
    the list fail as expected [V:
-   issues/19-coercion-and-comparison-policy.md:78-79].
+   tickets/19-coercion-and-comparison-policy.md:78-79].
 
 ### Verdict
 
@@ -240,13 +240,13 @@ src/note/parser/list.rs:430-437].
 ### Conflicts with resolved tickets
 
 Ticket 22 says `note` owns its parser input and imports no `config` [V:
-issues/22-config-ownership-and-lifecycle.md:354-355]. Q4 obeys Ticket 22 by
+tickets/22-config-ownership-and-lifecycle.md:354-355]. Q4 obeys Ticket 22 by
 passing a borrowed status map to `parse_markdown` [P].
 
 ### Assumptions in open tickets
 
 Ticket 26 assumes the query executor can print task status names [V:
-issues/29-query-core-and-plan.md:35-36]. The executor holds the status map from
+tickets/29-query-core-and-plan.md:35-36]. The executor holds the status map from
 `Config` and resolves symbols on demand [P].
 
 Ticket 31 and Ticket 35 pass `&TaskStatusMap` to `parse_markdown` [P].
@@ -282,7 +282,7 @@ protects the math tests [V: src/note/parser.rs:725-748,772-785].
 ### Conflicts with resolved tickets
 
 Ticket 16 requires exact parsing parity for `Frozen` vault parsing [V:
-issues/16-grilling-compatibility-envelope.md:237-238]. The probe found 0
+tickets/16-grilling-compatibility-envelope.md:237-238]. The probe found 0
 mismatches across 2,688 notes without `$` in headings [V:
 .scratch/arch-design/research/23-prep/z-grilling-guide.md:24-26]. Notes with `$`
 in headings still run pass 2 [P]. Parity remains 100 percent [V].
@@ -319,7 +319,7 @@ model adds footnotes and callouts [P].
 ### Conflicts with resolved tickets
 
 Ticket 16 permits additions to internal models under `Free` tier [V:
-issues/16-grilling-compatibility-envelope.md:239-241]. No conflict exists [V].
+tickets/16-grilling-compatibility-envelope.md:239-241]. No conflict exists [V].
 
 ### Design of footnotes and callouts
 
@@ -359,22 +359,22 @@ ticket resolution [P].
 
 The parser returns `(Note, Vec<NoteNotice>)` [P]. `Note` does not store notices
 [P]. Ticket 32 owns notice presentation [V:
-issues/34-error-and-diagnostic-architecture.md:30-36].
+tickets/34-error-and-diagnostic-architecture.md:30-36].
 
 ### Conflicts with resolved tickets
 
 Ticket 16 requires infallible parsing [V:
-issues/16-grilling-compatibility-envelope.md:237]. Returning notices beside
+tickets/16-grilling-compatibility-envelope.md:237]. Returning notices beside
 `Note` preserves infallibility [V].
 
 Ticket 19 requires a notice when `NaN` becomes `Null` [V:
-issues/19-coercion-and-comparison-policy.md:90-91]. Q7 implements this
+tickets/19-coercion-and-comparison-policy.md:90-91]. Q7 implements this
 requirement [P].
 
 ### Assumptions in open tickets
 
 Ticket 32 expects a notice channel for parser diagnostics [V:
-issues/34-error-and-diagnostic-architecture.md:33-36]. Ticket 24 and Ticket 25
+tickets/34-error-and-diagnostic-architecture.md:33-36]. Ticket 24 and Ticket 25
 avoid storing repeated notice strings in redb [P].
 
 ### Hidden costs
@@ -387,7 +387,7 @@ produce zero notices [H].
 1. Unsaved buffer diagnostics in LSP. An unsaved buffer with `NaN` returns a
    notice with a `ByteSpan` [P]. The LSP translates it immediately into an
    editor diagnostic [V:
-   issues/28-live-buffer-and-persisted-index-consistency.md:21-23].
+   tickets/28-live-buffer-and-persisted-index-consistency.md:21-23].
 2. High volume of notices during index rebuild. Ticket 32 must throttle or group
    stderr notices during bulk indexing [P].
 

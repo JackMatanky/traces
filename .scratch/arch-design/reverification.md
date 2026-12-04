@@ -60,41 +60,41 @@ inside the existing read transaction).
 
 | Ticket | Verdict | Why |
 | --- | --- | --- |
-| [verify claims](./issues/01-research-verify-load-bearing-claims.md) | **Amended** | Claim 3, the ADR-0009 row, the staleness invariant and the dead-hashing fact superseded; claims 5 and 8 re-pinned; 12 other claim groups unchanged |
-| [value model precedent](./issues/02-research-value-model-precedent.md) | Stands | External comparables; `src/field.rs` and `src/note/field.rs` untouched |
-| [coercion precedent](./issues/03-research-coercion-validation-precedent.md) | Stands | External; `src/note`, `src/schema`, `src/temporal` untouched |
-| [execution context precedent](./issues/04-research-execution-context-precedent.md) | Stands | External; `dirs`, `env_vars`, `temporal` untouched |
-| [freshness precedent](./issues/05-research-freshness-fingerprint-precedent.md) | **Amended** | Traces-side premise outdated; its lessons 1 and 3 were realized as recommended (convergent confirmation); lesson 2 stays superseded by `research/11`; lesson 4 still open |
-| [query plan precedent](./issues/06-research-query-plan-precedent.md) | Stands | External; `src/query` untouched |
-| [template bridge precedent](./issues/07-research-template-bridge-precedent.md) | Stands | External; `src/template` untouched |
-| [errors and topology precedent](./issues/08-research-errors-topology-precedent.md) | **Amended** | Counts now 46 / 1,550 / 4,444; `lib.rs` lines +1; conclusions stand and are reinforced (the merge itself edited baselines and a public `testing` type) |
-| [capability and path precedent](./issues/09-research-capability-path-precedent.md) | Stands | `src/path.rs` untouched; `hash.rs` additions unrelated |
-| [document model precedent](./issues/10-research-document-model-spans-precedent.md) | Stands | `src/note` untouched; `task.rs:51-55` shape unchanged |
-| [performance evidence](./issues/11-research-performance-evidence.md) | **Amended** | Mechanism claims hold (reconcile logic untouched); line citations shifted; refresh numbers re-measured (below) |
-| [compatibility envelope](./issues/16-grilling-compatibility-envelope.md) | **Amended** | New evidence: baselines are rewritten per commit; observable heal behaviour and legacy-store wipe landed. Still unanswered, still the frontier |
-| [forward consumers](./issues/17-grilling-forward-consumers-and-design-pressure.md) | Stands | Unaffected |
-| [value model](./issues/18-value-model.md) | Stands | `field.rs`/`note/field.rs` untouched |
-| [coercion policy](./issues/19-coercion-and-comparison-policy.md) | Stands | Unaffected |
-| [schema typing](./issues/20-schema-note-typing-and-validation.md) | **Amended (lines)** | fileClass tests now `service.rs:1732-1923` |
-| [ambient environment](./issues/21-ambient-environment-and-execution-context.md) | Stands | Unaffected |
-| [config ownership](./issues/22-config-ownership-and-lifecycle.md) | **Amended** | Sub-question (c) premise ("no production consumer") is false for 10 of 15 digests; re-scoped to the residual surface |
-| [note document model](./issues/23-note-document-model.md) | Stands | `src/note` untouched |
-| [index read model](./issues/24-index-read-model-and-query-execution.md) | **Amended (note)** | Query path untouched; cold path now includes the drift check and full-rebuild-on-drift |
-| [index freshness](./issues/25-index-freshness-and-invalidation.md) | **Rewritten** | Premise inverted: drift detection exists. Ticket now ratifies/revises the landed model and settles the four still-open items |
-| [query core](./issues/29-query-core-and-plan.md) | Stands | `src/query` untouched; `QuerySet` cloning correction already applied |
-| [temporal boundary](./issues/30-temporal-boundary-and-dialects.md) | Stands | `src/temporal` untouched |
-| [template boundary](./issues/31-template-engine-boundary.md) | Stands | `src/template` untouched |
-| [path and capability](./issues/32-path-and-capability-model.md) | Stands | `src/path.rs` untouched |
-| [workspace host](./issues/33-workspace-host-and-composition.md) | **Amended (note)** | `IndexerService::from(&Config)` derives a fingerprint; heal is log-only |
-| [error architecture](./issues/34-error-and-diagnostic-architecture.md) | Stands | `src/cli/error.rs` untouched; heal observability noted in the ledger |
-| [crate topology](./issues/35-crate-topology-and-public-surface.md) | **Amended (numbers)** | 46 identifiers, 1,550-line baseline |
-| [reconcile](./issues/36-reconcile-decisions-and-audit-coverage.md) | **Amended** | Standing re-check of drift and ADR-0009 supersession added |
+| [verify claims](./tickets/01-research-verify-load-bearing-claims.md) | **Amended** | Claim 3, the ADR-0009 row, the staleness invariant and the dead-hashing fact superseded; claims 5 and 8 re-pinned; 12 other claim groups unchanged |
+| [value model precedent](./tickets/02-research-value-model-precedent.md) | Stands | External comparables; `src/field.rs` and `src/note/field.rs` untouched |
+| [coercion precedent](./tickets/03-research-coercion-validation-precedent.md) | Stands | External; `src/note`, `src/schema`, `src/temporal` untouched |
+| [execution context precedent](./tickets/04-research-execution-context-precedent.md) | Stands | External; `dirs`, `env_vars`, `temporal` untouched |
+| [freshness precedent](./tickets/05-research-freshness-fingerprint-precedent.md) | **Amended** | Traces-side premise outdated; its lessons 1 and 3 were realized as recommended (convergent confirmation); lesson 2 stays superseded by `research/11`; lesson 4 still open |
+| [query plan precedent](./tickets/06-research-query-plan-precedent.md) | Stands | External; `src/query` untouched |
+| [template bridge precedent](./tickets/07-research-template-bridge-precedent.md) | Stands | External; `src/template` untouched |
+| [errors and topology precedent](./tickets/08-research-errors-topology-precedent.md) | **Amended** | Counts now 46 / 1,550 / 4,444; `lib.rs` lines +1; conclusions stand and are reinforced (the merge itself edited baselines and a public `testing` type) |
+| [capability and path precedent](./tickets/09-research-capability-path-precedent.md) | Stands | `src/path.rs` untouched; `hash.rs` additions unrelated |
+| [document model precedent](./tickets/10-research-document-model-spans-precedent.md) | Stands | `src/note` untouched; `task.rs:51-55` shape unchanged |
+| [performance evidence](./tickets/11-research-performance-evidence.md) | **Amended** | Mechanism claims hold (reconcile logic untouched); line citations shifted; refresh numbers re-measured (below) |
+| [compatibility envelope](./tickets/16-grilling-compatibility-envelope.md) | **Amended** | New evidence: baselines are rewritten per commit; observable heal behaviour and legacy-store wipe landed. Still unanswered, still the frontier |
+| [forward consumers](./tickets/17-grilling-forward-consumers-and-design-pressure.md) | Stands | Unaffected |
+| [value model](./tickets/18-value-model.md) | Stands | `field.rs`/`note/field.rs` untouched |
+| [coercion policy](./tickets/19-coercion-and-comparison-policy.md) | Stands | Unaffected |
+| [schema typing](./tickets/20-schema-note-typing-and-validation.md) | **Amended (lines)** | fileClass tests now `service.rs:1732-1923` |
+| [ambient environment](./tickets/21-ambient-environment-and-execution-context.md) | Stands | Unaffected |
+| [config ownership](./tickets/22-config-ownership-and-lifecycle.md) | **Amended** | Sub-question (c) premise ("no production consumer") is false for 10 of 15 digests; re-scoped to the residual surface |
+| [note document model](./tickets/23-note-document-model.md) | Stands | `src/note` untouched |
+| [index read model](./tickets/24-index-read-model-and-query-execution.md) | **Amended (note)** | Query path untouched; cold path now includes the drift check and full-rebuild-on-drift |
+| [index freshness](./tickets/25-index-freshness-and-invalidation.md) | **Rewritten** | Premise inverted: drift detection exists. Ticket now ratifies/revises the landed model and settles the four still-open items |
+| [query core](./tickets/29-query-core-and-plan.md) | Stands | `src/query` untouched; `QuerySet` cloning correction already applied |
+| [temporal boundary](./tickets/30-temporal-boundary-and-dialects.md) | Stands | `src/temporal` untouched |
+| [template boundary](./tickets/31-template-engine-boundary.md) | Stands | `src/template` untouched |
+| [path and capability](./tickets/32-path-and-capability-model.md) | Stands | `src/path.rs` untouched |
+| [workspace host](./tickets/33-workspace-host-and-composition.md) | **Amended (note)** | `IndexerService::from(&Config)` derives a fingerprint; heal is log-only |
+| [error architecture](./tickets/34-error-and-diagnostic-architecture.md) | Stands | `src/cli/error.rs` untouched; heal observability noted in the ledger |
+| [crate topology](./tickets/35-crate-topology-and-public-surface.md) | **Amended (numbers)** | 46 identifiers, 1,550-line baseline |
+| [reconcile](./tickets/36-reconcile-decisions-and-audit-coverage.md) | **Amended** | Standing re-check of drift and ADR-0009 supersession added |
 
 Totals: 29 tickets: 17 stand unchanged by construction, 12 are amended, and 0
 are invalidated outright. 1 ticket (the freshness ticket) was rewritten. No
 ticket lost its reason to exist. The frontier is unchanged: [compatibility
-envelope](./issues/16-grilling-compatibility-envelope.md) and [forward
-consumers](./issues/17-grilling-forward-consumers-and-design-pressure.md).
+envelope](./tickets/16-grilling-compatibility-envelope.md) and [forward
+consumers](./tickets/17-grilling-forward-consumers-and-design-pressure.md).
 
 ## Findings promoted to the ledger
 

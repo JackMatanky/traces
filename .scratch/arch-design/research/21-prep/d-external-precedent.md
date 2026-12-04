@@ -30,7 +30,7 @@ findings below concern additional API and failure-mode details.
    [H] A pinned timestamp and zone still need an explicit policy for civil date
    literals at ambiguous boundaries; the value-model decision cannot be
    implemented by comparing raw wall-clock strings
-   ([coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)).
+   ([coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)).
 3. [V] `Zoned::start_of_day()` returns the *first instant* on that date, not
    necessarily midnight: São Paulo 2015-10-18 began at 01:00 after a midnight
    DST jump; this operation can fail near supported range limits
@@ -243,7 +243,7 @@ workspaces
 **Transfers to Traces / does not transfer.** [P] Keep audited `Cwd`/`CwdGuard`
 at the current CLI boundary if its single-process assumptions still hold, but
 pass the selected path into concurrent hosts
-([ticket question](../../issues/21-ambient-environment-and-execution-context.md),
+([ticket question](../../tickets/21-ambient-environment-and-execution-context.md),
 [`set_current_dir`](https://doc.rust-lang.org/std/env/fn.set_current_dir.html)).
 [H] Adopting `cap-std` or a public fake-clock flag is not implied by removing
 ambient cwd ([cap-std overview](https://docs.rs/cap-std/4.0.3/cap_std/),
@@ -435,7 +435,7 @@ reproducibility ([cap-std overview](https://docs.rs/cap-std/4.0.3/cap_std/),
    [P] Freeze `now` once for sort keys, filter operands, relative literals, and
    template evaluation in the same operation, not once per process
    ([DuckDB date functions](https://duckdb.org/docs/stable/sql/functions/date.html),
-   [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)).
+   [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)).
 
 **Transfers to Traces / does not transfer.** [P] Specify evaluation-snapshot
 stability and a default zone and week-start choice explicitly; SQL precedent
@@ -462,7 +462,7 @@ across midnight
 3. [P] Try to invalidate “one explicit `ExecutionContext` everywhere”: test
    whether a query comparator would gain access to cwd/env when it needs only a
    pinned time/zone, contrary to the
-   [coercion and comparison policy](../../issues/19-coercion-and-comparison-policy.md)
+   [coercion and comparison policy](../../tickets/19-coercion-and-comparison-policy.md)
    and narrow call-site injection
    ([Matklad CSDI](https://matklad.github.io/2020/12/28/csdi.html)).
 4. [P] Try to invalidate “split all contexts”: identify whether host composition

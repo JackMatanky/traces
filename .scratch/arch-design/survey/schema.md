@@ -14,7 +14,7 @@
 > no longer decides class-versus-class conflicts (it still decides `extends`
 > parents); query-typing fog (section 7) is resolved (schema never types values
 > at parse or query time). See
-> [ticket 16's Answer](../issues/20-schema-note-typing-and-validation.md).
+> [ticket 16's Answer](../tickets/20-schema-note-typing-and-validation.md).
 
 ## 1. Responsibilities & seams
 

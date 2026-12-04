@@ -1,6 +1,6 @@
-Status: ready-for-agent
-
 # Spec: Traces architectural redesign
+
+Status: ready-for-agent
 
 Source: the Wayfinder in `map.md` and the review in `research/final-review/`.
 Baseline: `HEAD` `d593d3f0`. This spec collapses 39 decision tickets into one
@@ -266,10 +266,11 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
 ### Workspace host and admission (tickets 21, 22, 33)
 
 - `WorkspaceHost` starts no thread and no watcher. The cold CLI builds one per
-  process. A `HostRuntime` sits on top of it for the LSP. It holds one
-  workspace for each canonical root and owns the overlay, the watcher and the
-  workers. One owner thread serializes buffer changes, base publication and
-  replay. The first release serves one root.
+  process. This build adds the synchronous host core, overlay derivation,
+  `ProofGate` and a no-op change source. Test overlay changes with a fake
+  change source. Prepare a `HostRuntime` shell and a restart recovery harness.
+- The later LSP host owns the watcher and workers. One owner serializes buffer
+  changes and base publication. The first LSP release serves one root.
 - The host publishes one admission record. It holds the config epoch, base
   id, schema state and epoch-stable temporal inputs. A request pins that
   record. It builds one frame with a fresh clock sample. Nested operations
@@ -305,8 +306,8 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
 - The host samples the global config stamp in the same admission step as the
   local config. The CLI forwards raw source only.
 - A random `HostSessionId` marks outward results. The core stays synchronous.
-  The `HostRuntime` runs one message loop, one parse worker and one persist
-  worker.
+  The later LSP runtime runs one message loop, one parse worker and one
+  persist worker.
 
 ### Config and trust (ticket 22)
 
@@ -372,6 +373,24 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   the request.
 - A week start must be Monday or Sunday when no minimum-days value exists.
   `filename_date` defaults to `prefix`.
+- **Natural-language dates (ticket 30).** One closed English grammar anchors to
+  the frame's today. It reads relative offsets and `this`, `next` and `last`
+  with week, month, quarter and year. Query and template code call the same
+  grammar.
+- Keywords become calls. `today()` and `now()` take no argument. Edges compose,
+  as in `eom(today())` and `sow(today())`.
+- `in`, `not in` and `member_of(point, period)` test a date against a period.
+  A period is a half-open calendar span derived on demand.
+- **Periodic filenames (tickets 21, 30).** A filename pattern uses `strftime`
+  when it has a percent sign. Otherwise it uses a Moment subset. Day, month,
+  ISO week and quarter prefixes work. A bare year is opt-in.
+- Three extraction modes exist: `off`, `basename` and `prefix`. The default is
+  `prefix`. A separate extractor reads filename periods. The frozen note lexer
+  does not change.
+- `file.date` replaces `file.day`. A missing date is null. Creation time never
+  falls back to modification time. The change gets a ticket 16 row.
+- A naive datetime is civil. An offset datetime is an instant. Inline
+  datetimes parse. The cache stores no machine zone.
 
 ### Schema (tickets 20, 37, 38)
 
@@ -397,7 +416,8 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   matches heading display names. It supports an occurrence minimum, an optional
   maximum, an optional order list and optional nesting. It does not read
   section contents and never gates a write. TOML shape and composition stay
-  open for the ticket that builds it.
+  open for the ticket that builds it. The `--note` check runs this outline
+  pass after the frontmatter pass, over one schema resolution.
 
 ### Index and freshness (tickets 24 to 28, 32)
 
@@ -453,6 +473,22 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
 - Class axes stay frontmatter-only in the index. Binding by tag and path
   expands at query time.
 - Memo keys are `(plan, frame, generation_id)`.
+- **Grouping (ticket 29).** A grouped result is a distinct terminal step. It
+  runs after filter, sort and limit. Each group has a typed key and an
+  ordinary row set. A row that holds a list fans out to one group for each
+  distinct element. Null groups come first in both directions.
+- `--group-by FIELD` exists on `list`, `table` and `task`. A leading `-` sorts
+  descending. Each group prints a level-two heading. An empty key prints
+  `(none)`. `task --table` repeats its header for each group.
+- `--count` with `--group-by` prints `n`, a tab and the key for each group.
+  Without `--group-by`, `--count` prints a bare number. That shape stays
+  frozen. `--count` is new on `list` and `table`.
+- Group keys print with escapes for tabs, line breaks, bidi controls and
+  backslashes. A property test checks heading output with `pulldown-cmark`.
+- A template group has the shape `{key, rows}`. A group has `len`, `row_count`
+  and `entry_count`.
+- A task whose parent is absent starts at display depth zero. This corrects
+  an old depth defect and gets a ticket 16 row.
 
 ### Template engine (tickets 31, 37)
 
@@ -472,9 +508,16 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
 
 - Libraries return diagnostics as data with a stable code and a location. The
   host renders them. The CLI keeps `miette`, stderr and the exit mapping.
-- `traces check` covers notes, `--schema [path...]` and `--template
-  [path...]`. With no path a flag covers every file of its kind. All forms use
+- `traces check` has three flags: `--note [path...]`, `--schema [path...]`
+  and `--template [path...]`. With no path a flag covers every file of its
+  kind. Bare paths without a flag check notes only, as today. All forms use
   one envelope, one JSON report and one exit mapping.
+- `--note` checks frontmatter against the resolved fields. It then checks the
+  body outline when the resolved schema defines outline entries. A note with
+  no outline entries triggers no body parse.
+- `traces check` also takes `--staged` and `--before` with `--after`. Each
+  side carries a path and content. This is the `check_note(before, after)`
+  contract of ticket 20. Git stays optional.
 - `--template` compiles the template (syntax only) and then dry-renders it
   with the unattended dialog. An unanswered prompt gives
   `template.check.prompt_unanswered`. The dry run uses the no-write mode.
@@ -491,6 +534,16 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   A scan excludes the metadata directory by filesystem identity. Rebuilding
   derived state never deletes a user file. The platform family does not.
 - Path bindings do not apply when no path exists (stdin and dry run).
+- A comparison key folds names by NFC and lowercase. An exact spelling wins.
+  A unique fold match rewrites a query folder or `--from` literal at planning
+  time. Link resolution prefers an exact spelling and then a fold match. The
+  extractor fingerprint lists the fold dependency.
+- Scan admission fixes a live defect. After `.traces` becomes `.Traces`, the
+  scan indexes the metadata directory. The scan excludes the admitted
+  metadata directory by identity before it enters. The `.traces` name check
+  ignores case. Other ignored directories keep exact case.
+- Stores and journals hold slash-separated UTF-8 paths. The format epoch bumps
+  once for this change.
 
 ### Release (ticket 39)
 
@@ -545,6 +598,24 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   config, index, note, query, schema, template, temporal, tracking and trust.
   The e2e index test for a same-size edit with a restored mtime is the model
   for freshness cases. Extend these files and do not add a new harness.
+- **Layers.** Gates own static rules. Property tests own laws such as
+  ordering, grouping and folding. BDD owns stdout, diagnostic codes, exit
+  status and project files. E2E owns process mechanics such as the closed
+  pipe and signals. Integration owns in-process composition and fault
+  injection. Unit tests cover the rest.
+- **Benchmarks.** Record Criterion baselines and flamegraph profiles before
+  the first change. Each performance-sensitive slice adds a bench with a doc
+  contract. Compare against the baseline before the CLI split. Use
+  `mise run bench --flamegraph`.
+- **Verus.** Pure core code uses inline `verus!` blocks with specifications
+  and proofs. A plain build erases the proof code.
+- A `mise` task and a CI job run `cargo verus focus`. No proof may use
+  `assume`, `admit` or `external_body` without a recorded reason.
+- Verus candidates: lexical path confinement, comparator total order, period
+  containment, last-match-wins, topological order with a cycle witness, and
+  bounded queue counters.
+- Verus cannot check serde, I/O, `redb`, `minijinja` or `pulldown-cmark`.
+  Those stay outside the verified core. A proof change gets a benchmark check.
 - **Boundary checks, not scenarios.** Import rules, the public-API budget and
   the install smoke test run as repository checks, not Gherkin.
 - **Gates.** Each gate in the Further Notes table is a measurement or a fault
@@ -559,7 +630,13 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   report.
 - Gating writes on the body outline. The outline check stays advisory.
 - Agent workflows around the check: validated write commands, sessions with a
-  gated merge and per-folder instruction snippets.
+  gated merge, `traces merge` and `promote`, generated `AGENTS.md` snippets
+  and the check watermark store. The `check_note` contract stays in scope.
+- MCP edit tools and their guards. They wait for an MCP host.
+- Live-editor wiring: watcher event delivery, debounce, midnight refresh,
+  diagnostics coalescing, URI and UTF-16 mapping, and proof-scan scheduling.
+  The host core, overlay derivation, `ProofGate` type and a no-op change
+  source stay in scope as tested library code.
 - Registry release of the crate. The name `traces` belongs to another project.
 - `cargo-semver-checks`. Defer until a first external dependent exists.
 - Accepting any ADR, and edits to glossary text before the cutover.
@@ -577,7 +654,7 @@ work starts. A ticket must not invent a threshold.
 | Gate | Owner | Prerequisite | Fixture | Pass | Failure action |
 | --- | --- | --- | --- | --- | --- |
 | Adapter benchmark through store close | index | real adapter | one vault, `None` and `Immediate` | median, p95, memory and parity. Budget missing | revisit the default |
-| LSP restart target and recovery | host | target set before the first slice | large vault, interrupted refresh, `None` and `Immediate` | compare reopen, rebuild and replay. Unsaved buffers stay out of the index. Meets target. Value missing | add replay only if it meets a target that the simpler paths miss |
+| LSP restart recovery harness | host | store adapter and host core | large vault, interrupted refresh, `None` and `Immediate` | record reopen and rebuild results. Unsaved buffers stay out of the index. The LSP effort sets and tests its restart target | keep replay deferred unless the simpler paths miss that target |
 | MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep multi-note writes off |
 | Link consistency | index | release build | edits, deletions, renames and additions that change resolution | incremental result equals a full rebuild | fix before the CLI split |
 | Closed pipe, cache repair, restored mtime | CLI, index | release build | 3,001-note vault, 156 KB output, writer contention and injected replacement failure | no pipe panic. Silent repair on success. One cache notice on read bypass or failed repair. Explicit replacement failure prints the notice then the error, omits the success line and exits 1 | fix before the CLI split |
@@ -592,8 +669,9 @@ work starts. A ticket must not invent a threshold.
 
 ### Barriers
 
-- Set the LSP restart target, `request_budget` and `admit_wait` before the
-  first working slice. Measure wait latency and restart time separately.
+- Set `request_budget` and `admit_wait` before the first working slice.
+  Measure wait latency apart from restart time. Set the restart target in the
+  LSP effort.
 - Pin the missing-config `traces trust` behavior before it changes. Keep the
   approved exit 1 unless evidence of script dependence leads to a new decision.
 - Choose the durability default after the store-close benchmark and restart
@@ -613,9 +691,9 @@ work starts. A ticket must not invent a threshold.
 ### Cautions for the ticket split
 
 - Put each gate with a missing value before any ticket that depends on it.
-  The values missing now are both wait budgets, the LSP restart target, the
-  adapter budget, the collation limit, the descendant storage cutoff and the
-  MCP recovery policy.
+  The build still needs both wait budgets, the adapter budget, the collation
+  limit and the descendant storage cutoff. The LSP and MCP efforts own their
+  recovery targets and policy.
 - Ticket 35 sets the CLI split last. Do not let a ticket move the CLI crate
   out before the vertical slice passes.
 - The first vertical slice crosses the host, one CLI command and its

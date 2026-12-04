@@ -89,7 +89,7 @@ redesign. It ends at hand-off to specification.
     (redb), or `cache`.
 - Breadth-first survey (per-subsystem, code-verified by scouts; claims NOT yet
   adversarially verified, see [Which scout claims survive adversarial
-  verification?](./issues/01-research-verify-load-bearing-claims.md)):
+  verification?](./tickets/01-research-verify-load-bearing-claims.md)):
   [root-primitives](./survey/root-primitives.md),
   [temporal](./survey/temporal.md), [note](./survey/note.md),
   [schema](./survey/schema.md), [index](./survey/index.md),
@@ -110,10 +110,10 @@ redesign. It ends at hand-off to specification.
   `research/<name>` git branches are pushed.
 - Late precedent research (2026-10-21): IWE and Fileclass were first read from
   source after ticket 20 resolved ([core and
-  hosts](./issues/12-research-iwe-core-and-hosts-architecture.md), [query,
+  hosts](./tickets/12-research-iwe-core-and-hosts-architecture.md), [query,
   schema and
-  gating](./issues/13-research-iwe-query-schema-and-agent-write-gating.md),
-  [Fileclass](./issues/14-research-fileclass-model-binding-and-validation.md)).
+  gating](./tickets/13-research-iwe-query-schema-and-agent-write-gating.md),
+  [Fileclass](./tickets/14-research-fileclass-model-binding-and-validation.md)).
   Open tickets carry an "Inputs from the IWE (and Fileclass) research" section;
   ticket 20 and 19 carry a dated comment. Digests live in `docs/digests/`.
 - Renumbering (2026-10-21): the four IWE/Fileclass research tickets moved to 12
@@ -140,7 +140,7 @@ redesign. It ends at hand-off to specification.
 <!-- one line per closed ticket: [title](link): gist -->
 
 - [Which scout claims survive adversarial
-  verification?](./issues/01-research-verify-load-bearing-claims.md): of 14
+  verification?](./tickets/01-research-verify-load-bearing-claims.md): of 14
   claim groups, 12 are confirmed. 1 group is partially confirmed with a
   correction. ISO-string coercion runs only through `From<noyalib::Value>` or
   explicit `Classify`, not default deserialize. 1 group is partly refuted.
@@ -152,28 +152,28 @@ redesign. It ends at hand-off to specification.
   EPIPE. `i64` is lost to `f64` at the note boundary. ADR-0009 (index refresh)
   landed at `207cc3fb`. All other ADRs hold.
 - [How do mature engines model dynamic values, and what do they pay for
-  it?](./issues/02-research-value-model-precedent.md): no comparable keeps an
+  it?](./tickets/02-research-value-model-precedent.md): no comparable keeps an
   owned and `Ref` enum mirror (Polars `AnyValue<'a>` plus `into_static`).
   Ordering belongs in an external comparator (SQLite `sqlite3MemCompare`,
   DuckDB), not the enum `Ord`. `i64/f64` compare losslessly. Direct
   serde-visitor deserialization removes the 3-stage chain. Boxing `Link` shrinks
   the enum from 64 B to 32 B.
 - [Where do mature systems put type coercion and validation, and how do they
-  report violations?](./issues/03-research-coercion-validation-precedent.md):
+  report violations?](./tickets/03-research-coercion-validation-precedent.md):
   coercion belongs to query binding and explicit casts (DuckDB `CAST` versus
   `TRY_CAST`, Polars `strict`), not parsing. On-demand advisory note validation
   never gates indexing. Ticket 20 later chooses span-free violations. Ticket 19
   keeps a fixed cross-kind lattice for sorting, while cross-bracket relational
   filters do not match.
 - [How do mature CLIs make ambient environment (clock, zone, dirs, env)
-  explicit?](./issues/04-research-execution-context-precedent.md): jj and uv
+  explicit?](./tickets/04-research-execution-context-precedent.md): jj and uv
   split context into host environment, workspace, and temporal parts. Do not use
   one large context structure. Sample `now` once and acquire the zone only if
   needed (ticket 21 refinement). Snapshot cwd for workspace discovery. The
   research proposed interactive-only prompts. Ticket 21 permits authored
   unattended defaults but rejects invented answers.
 - [How do incremental systems fingerprint inputs and decide
-  staleness?](./issues/05-research-freshness-fingerprint-precedent.md): input
+  staleness?](./tickets/05-research-freshness-fingerprint-precedent.md): input
   completeness is best owned by the type system (Ruff `CacheKey` derive) over
   hand-listed digests. An index-owned fingerprint over consumed config in redb
   `meta` table suffices. Commit `207cc3fb` built this fingerprint, so this is
@@ -181,7 +181,7 @@ redesign. It ends at hand-off to specification.
   rumdl) disprove the full-vault rescan on path changes. Git racy-timestamp
   guard was missing from the Traces delta (still missing at `207cc3fb`).
 - [How do query engines structure predicate languages, plans, and
-  pushdown?](./issues/06-research-query-plan-precedent.md): source selection is
+  pushdown?](./tickets/06-research-query-plan-precedent.md): source selection is
   an indexable subset of predicates, not a separate language (SQLite,
   DataFusion). Pushdown is a 3-state capability on the storage side
   (`TableSource::supports_filters_pushdown`). Dataview prunes through in-memory
@@ -189,7 +189,7 @@ redesign. It ends at hand-off to specification.
   nest or be removed. (One finding on `QuerySet` cloning is superseded; see
   ticket correction.)
 - [How do embedded-template hosts bridge domain values and keep date formatting
-  coherent?](./issues/07-research-template-bridge-precedent.md): minijinja
+  coherent?](./tickets/07-research-template-bridge-precedent.md): minijinja
   `Object` can carry typed values. It stamps template spans on host errors
   automatically. Bound handles (Typst `Engine`, Rhai context) beat
   `State::set_temp`. Moment tokens are a Templater-compat concern, not a core
@@ -197,7 +197,7 @@ redesign. It ends at hand-off to specification.
   `temporal` is unjustified.
 - [How do mature Rust workspaces structure errors, diagnostics, crate
   boundaries, and test
-  seams?](./issues/08-research-errors-topology-precedent.md): a struct error
+  seams?](./tickets/08-research-errors-topology-precedent.md): a struct error
   facade with hints (jj `CommandError`, uv) removes `private_interfaces`
   suppression. Operational errors stay simple while diagnostics keep spans to
   emission. Rumdl runs 341k LoC in one crate with open modules. No comparable
@@ -205,7 +205,7 @@ redesign. It ends at hand-off to specification.
   downcast `BrokenPipe` to exit 0. A 2-3 crate split (core, test-support, cli)
   is supported. A 10-tier split is not.
 - [How do mature tools enforce root confinement and portable path
-  identity?](./issues/09-research-capability-path-precedent.md): `cap-std`
+  identity?](./tickets/09-research-capability-path-precedent.md): `cap-std`
   handles give kernel TOCTOU immunity at high cost, disproportionate for a
   single-user CLI. Traces `SafeRelativePath` throws away checked `StrictPath`
   and returns a plain join. Carry a portable UTF-8 `/` relative path in
@@ -213,7 +213,7 @@ redesign. It ends at hand-off to specification.
   path-inspection and DryRun leaks are real.
 - [How do markdown/document tools model positions, metadata caches, and
   heading/link
-  structure?](./issues/10-research-document-model-spans-precedent.md): spans are
+  structure?](./tickets/10-research-document-model-spans-precedent.md): spans are
   already free (`into_offset_iter` is used). An 8-byte `ByteSpan` (= ruff
   `TextRange`) with on-demand `LineIndex` is compact. Rumdl proves one pass
   yields slugs. Dataview never rolls task fields into page metadata and squashes
@@ -221,7 +221,7 @@ redesign. It ends at hand-off to specification.
   items belong as children of the note.
 - [What do the existing benchmarks and targeted new measurements say about the
   consequential performance
-  claims?](./issues/11-research-performance-evidence.md): on Apple M4 Pro, a
+  claims?](./tickets/11-research-performance-evidence.md): on Apple M4 Pro, a
   cold 20k-note query is <75 ms either way. Redb secondary tables halve peak RSS
   (17 vs 39 MB). On path-set change, 97% of cost is deserializing notes (18.5 ms
   @5k) and only 2.7% is link re-resolution (0.5 ms). The inverted-stem index is
@@ -235,7 +235,7 @@ redesign. It ends at hand-off to specification.
   `207cc3fb` with an A-B-A control: the merged drift check adds no detectable
   cost (median +0.7% vs 1.7% noise).
 - [How does IWE structure one core shared by a CLI, an LSP, an MCP server and a
-  daemon?](./issues/12-research-iwe-core-and-hosts-architecture.md): confirms
+  daemon?](./tickets/12-research-iwe-core-and-hosts-architecture.md): confirms
   ticket 20 layering. Pure operations return a plain `Changes` set. Hosts apply
   it, with no one-implementor traits. The app layer lives in its own crate
   (`diwe`, for ticket 35). The LSP writes open buffers into the one in-memory
@@ -246,7 +246,7 @@ redesign. It ends at hand-off to specification.
   never rewrite unchanged bytes (tickets 23, 25).
 - [What do IWE's query language, document schema, search and MCP write path
   teach
-  Traces?](./issues/13-research-iwe-query-schema-and-agent-write-gating.md): IWE
+  Traces?](./tickets/13-research-iwe-query-schema-and-agent-write-gating.md): IWE
   query value semantics converge with ticket 19. Its query is a serialisable
   document (question for ticket 29). Schema binds by host-config globs, with no
   inheritance. The MCP gate is always on and all-or-nothing. It validates whole
@@ -256,7 +256,7 @@ redesign. It ends at hand-off to specification.
   claims: no frontmatter `type` binding, no strict mode switch, and
   reserved-prefix fields are validated.
 - [What does Fileclass's source teach about class resolution, typed fields and
-  validation?](./issues/14-research-fileclass-model-binding-and-validation.md):
+  validation?](./tickets/14-research-fileclass-model-binding-and-validation.md):
   confirms `global` as the lowest-precedence layer for every note and per-class
   origin. Its code lets a lower-ranked binding override a frontmatter class
   (docs state the opposite). This supports ticket 20 suppression and conflict
@@ -264,14 +264,14 @@ redesign. It ends at hand-off to specification.
   satisfies `required`, custom date formats unchecked). 28 field types, about
   ten distinct (ticket 37). No body or buffer model.
 - [What are `schematter-validator` and the document-schema
-  spec?](./issues/15-research-schematter-validator-and-document-schema.md): IWE
+  spec?](./tickets/15-research-schematter-validator-and-document-schema.md): IWE
   validator crate (about 1,200 lines, `jsonschema` dependency, one
   implementation, draft spec) is a poor fit. It brings a second schema dialect,
   a recursive section tree, and no spans. Its matcher semantics are reusable as
   a design over Traces flat headings (ticket 38). No dependency decision
   remains.
 - [What counts as the externally observable surface the redesign must
-  preserve?](./issues/16-grilling-compatibility-envelope.md): sole consumer, so
+  preserve?](./tickets/16-grilling-compatibility-envelope.md): sole consumer, so
   almost everything is Migratable through the specification change table (no
   standing register). Frozen: vault-format parsing, index result equivalence
   with a fresh parse, exit codes, and stdout/stderr split. Also frozen: stdout
@@ -283,34 +283,34 @@ redesign. It ends at hand-off to specification.
   possible. Limit `pub` to outward-facing components (widening requires an
   outward-facing justification).
 - [Which forward-looking consumers and scales must the architecture be shaped
-  for?](./issues/17-grilling-forward-consumers-and-design-pressure.md): LSP is
+  for?](./tickets/17-grilling-forward-consumers-and-design-pressure.md): LSP is
   the next committed consumer; MCP is likely. Support source-aware editor
   features. Keep the core synchronous by default. Assess operation-specific
   performance across the seven target vault sizes. Reopen the note-model choice
   in ticket 23. Resolve open-buffer/index consistency in ticket 28.
 - [What is the single dynamic value model, and who owns
-  it?](./issues/18-value-model.md): two owned types and no borrowed mirror enum.
+  it?](./tickets/18-value-model.md): two owned types and no borrowed mirror enum.
   The runtime `NoteFieldValue` (`Int(i64)`/`Float(f64)`, `Link`, derived tagged
   serde, 80 B kept) serves notes, queries, and templates. Ticket 20 later
   requires its owner to sit below both note and schema (ticket 35 chooses its
   exact placement). A schema-local literal type (strings stay strings) replaces
   the schema `FieldValue`. Only a root `Link` (`target`, normalized `display`,
   `embedded`) is shared. `NoteLink` (syntax kind, span) is the editor-side type
-  for [the note document model](./issues/23-note-document-model.md). Frontmatter
+  for [the note document model](./tickets/23-note-document-model.md). Frontmatter
   keeps the Noyalib compat parser and converts its AST directly. Huge integers
   become `Float` instead of dropping the block. Classification is
   quote-insensitive in frontmatter and shares one parser set with inline fields.
   `FieldValueRef`, `DateTimeCoercion`, and double conversion are removable.
   Ticket 19 later makes naive datetimes civil, so zone input affects evaluation,
   not the persisted note value. Handoffs: [coercion
-  policy](./issues/19-coercion-and-comparison-policy.md), [execution
-  context](./issues/21-ambient-environment-and-execution-context.md), temporal
+  policy](./tickets/19-coercion-and-comparison-policy.md), [execution
+  context](./tickets/21-ambient-environment-and-execution-context.md), temporal
   cache encoding ([index read
-  model](./issues/24-index-read-model-and-query-execution.md), [index
-  freshness](./issues/25-index-freshness-and-invalidation.md)), view enum
-  benchmark ([query core](./issues/29-query-core-and-plan.md)).
+  model](./tickets/24-index-read-model-and-query-execution.md), [index
+  freshness](./tickets/25-index-freshness-and-invalidation.md)), view enum
+  benchmark ([query core](./tickets/29-query-core-and-plan.md)).
 - [Where do coercion and cross-type comparison live, and what is the
-  policy?](./issues/19-coercion-and-comparison-policy.md): `PartialEq` stays
+  policy?](./tickets/19-coercion-and-comparison-policy.md): `PartialEq` stays
   structural. One value-semantics module owns filter equality and bracketed
   order separately from a total sort order. Across brackets, `==` evaluates to
   false, and relational operators produce no match. Numeric values compare
@@ -324,14 +324,14 @@ redesign. It ends at hand-off to specification.
   environmental failures are distinct from nonmatching data. Link equality uses
   the folded target, while `date(link)` reads the target. Two advisory stderr
   notices are retained. Handoffs: [query
-  core](./issues/29-query-core-and-plan.md), [temporal
-  boundary](./issues/30-temporal-boundary-and-dialects.md) (natural language
+  core](./tickets/29-query-core-and-plan.md), [temporal
+  boundary](./tickets/30-temporal-boundary-and-dialects.md) (natural language
   grammar, `DateConfig`), [execution
-  context](./issues/21-ambient-environment-and-execution-context.md), [schema
-  typing](./issues/20-schema-note-typing-and-validation.md), [index
-  model](./issues/24-index-read-model-and-query-execution.md).
+  context](./tickets/21-ambient-environment-and-execution-context.md), [schema
+  typing](./tickets/20-schema-note-typing-and-validation.md), [index
+  model](./tickets/24-index-read-model-and-query-execution.md).
 - [Does the schema subsystem validate and type note data, and where does that
-  capability live?](./issues/20-schema-note-typing-and-validation.md): advisory,
+  capability live?](./tickets/20-schema-note-typing-and-validation.md): advisory,
   on-demand check. No parse-time typing, no read-path gating, and schema never
   enters the index or fingerprint. `schema` owns the pure, span-free rule over
   resolved effective fields. The runtime value type sits below `schema` and
@@ -355,16 +355,16 @@ redesign. It ends at hand-off to specification.
   protocol. `traces check` takes paths and splits schema errors from violations.
   Delta rule applies. A class-set change prompts the user. Date-shaped text: no
   override, no quote convention. Body-section schemas form a separate ticket.
-  Handoffs: [query core](./issues/29-query-core-and-plan.md), [note document
-  model](./issues/23-note-document-model.md), [temporal
-  boundary](./issues/30-temporal-boundary-and-dialects.md), [template
-  boundary](./issues/31-template-engine-boundary.md),
-  [diagnostics](./issues/34-error-and-diagnostic-architecture.md), [crate
-  topology](./issues/35-crate-topology-and-public-surface.md), [schema
-  internals](./issues/37-schema-internals-simplification.md), [body
-  sections](./issues/38-body-section-schemas.md).
+  Handoffs: [query core](./tickets/29-query-core-and-plan.md), [note document
+  model](./tickets/23-note-document-model.md), [temporal
+  boundary](./tickets/30-temporal-boundary-and-dialects.md), [template
+  boundary](./tickets/31-template-engine-boundary.md),
+  [diagnostics](./tickets/34-error-and-diagnostic-architecture.md), [crate
+  topology](./tickets/35-crate-topology-and-public-surface.md), [schema
+  internals](./tickets/37-schema-internals-simplification.md), [body
+  sections](./tickets/38-body-section-schemas.md).
 - [What is the explicit execution context, and what ambient state is
-  eliminated?](./issues/21-ambient-environment-and-execution-context.md):
+  eliminated?](./tickets/21-ambient-environment-and-execution-context.md):
   adapters snapshot OS inputs at workspace opening. Core workspaces own
   independent policy/config generations, rechecking local trust at each request
   admission. One frame per query/render/request pins clock, week rule, and lazy
@@ -375,19 +375,19 @@ redesign. It ends at hand-off to specification.
   remain distinct. Authored defaults work unattended; missing answers fail.
   Multi-root construction is supported without a registry. Same-root index
   writer coordination stays with tickets 24/25/32/33. Handoffs:
-  [config](./issues/22-config-ownership-and-lifecycle.md), [read
-  model](./issues/24-index-read-model-and-query-execution.md),
-  [freshness](./issues/25-index-freshness-and-invalidation.md),
-  [query](./issues/29-query-core-and-plan.md),
-  [temporal](./issues/30-temporal-boundary-and-dialects.md),
-  [templates](./issues/31-template-engine-boundary.md),
-  [paths](./issues/32-path-and-capability-model.md),
-  [host](./issues/33-workspace-host-and-composition.md),
-  [errors](./issues/34-error-and-diagnostic-architecture.md),
-  [topology](./issues/35-crate-topology-and-public-surface.md),
-  [reconciliation](./issues/36-reconcile-decisions-and-audit-coverage.md).
+  [config](./tickets/22-config-ownership-and-lifecycle.md), [read
+  model](./tickets/24-index-read-model-and-query-execution.md),
+  [freshness](./tickets/25-index-freshness-and-invalidation.md),
+  [query](./tickets/29-query-core-and-plan.md),
+  [temporal](./tickets/30-temporal-boundary-and-dialects.md),
+  [templates](./tickets/31-template-engine-boundary.md),
+  [paths](./tickets/32-path-and-capability-model.md),
+  [host](./tickets/33-workspace-host-and-composition.md),
+  [errors](./tickets/34-error-and-diagnostic-architecture.md),
+  [topology](./tickets/35-crate-topology-and-public-surface.md),
+  [reconciliation](./tickets/36-reconcile-decisions-and-audit-coverage.md).
 - [Who owns config-derived types, trust/tracking state, and the config
-  lifecycle?](./issues/22-config-ownership-and-lifecycle.md): the root types
+  lifecycle?](./tickets/22-config-ownership-and-lifecycle.md): the root types
   `task`, `tag`, and `field` stay as shared vocabulary. `note` owns its parser
   input, so `note` no longer imports `config`. `ConfigDigests` is deleted.
   `index` owns `IndexPolicy` as the only source of the fingerprint. One
@@ -400,7 +400,7 @@ redesign. It ends at hand-off to specification.
   carries a stamp. `ConfigService::admit` is the admission primitive. Core holds
   no workspace object (ticket 33).
 - [What is the note document model: spans, facts, items, multi-value
-  metadata?](./issues/23-note-document-model.md): Persist one facts type,
+  metadata?](./tickets/23-note-document-model.md): Persist one facts type,
   `Note`, with no byte span, footnote or callout. `Note` is an assembled view of
   independent facets: meta, headings, links and items. Add `NoteDoc`: a flat set
   of ranges plus a line index, built by a separate scan from bytes in hand and
@@ -411,18 +411,18 @@ redesign. It ends at hand-off to specification.
   accessor. Several values form a list. Ticket 29 reserves a membership IR name;
   ticket 30 chooses its frontend. External URLs leave the stored links. The math
   pass runs only for a heading with `$`. Notices return beside the `Note`.
-  Handoffs: [read model](./issues/24-index-read-model-and-query-execution.md),
-  [freshness](./issues/25-index-freshness-and-invalidation.md),
-  [query](./issues/29-query-core-and-plan.md),
-  [template](./issues/31-template-engine-boundary.md),
-  [host](./issues/33-workspace-host-and-composition.md),
-  [errors](./issues/34-error-and-diagnostic-architecture.md),
-  [topology](./issues/35-crate-topology-and-public-surface.md), [live
-  buffer](./issues/28-live-buffer-and-persisted-index-consistency.md),
-  [schema](./issues/37-schema-internals-simplification.md), [body
-  sections](./issues/38-body-section-schemas.md).
+  Handoffs: [read model](./tickets/24-index-read-model-and-query-execution.md),
+  [freshness](./tickets/25-index-freshness-and-invalidation.md),
+  [query](./tickets/29-query-core-and-plan.md),
+  [template](./tickets/31-template-engine-boundary.md),
+  [host](./tickets/33-workspace-host-and-composition.md),
+  [errors](./tickets/34-error-and-diagnostic-architecture.md),
+  [topology](./tickets/35-crate-topology-and-public-surface.md), [live
+  buffer](./tickets/28-live-buffer-and-persisted-index-consistency.md),
+  [schema](./tickets/37-schema-internals-simplification.md), [body
+  sections](./tickets/38-body-section-schemas.md).
 - [What is the index read model, and is there one query execution path or
-  two?](./issues/24-index-read-model-and-query-execution.md): one query plan
+  two?](./tickets/24-index-read-model-and-query-execution.md): one query plan
   over a facet store and immutable host generations. Cold queries load only
   selected entries. `WorkspaceIndex` stays total. The index owns an
   engine-neutral port, with redb as the first Rust-native adapter. Store
@@ -434,7 +434,7 @@ redesign. It ends at hand-off to specification.
   closed. Ticket 25 owns freshness and crash recovery. Tickets 29, 32, 33, and
   34 own rows, paths, writer admission, and notices.
 - [Does the landed index freshness model
-  stand?](./issues/25-index-freshness-and-invalidation.md): config drift
+  stand?](./tickets/25-index-freshness-and-invalidation.md): config drift
   detection triggers a full rebuild. Store identity uses an engine tag, format
   epoch, canonical root, extractor fingerprint and policy fingerprint
   (`IndexPolicy::fingerprint()`). Ticket 32 removes the platform family. A
@@ -443,13 +443,13 @@ redesign. It ends at hand-off to specification.
   decoupled. Content comparison detects edits when size and mtime match; a file
   row stores a racy bit. ADR-0009 text and the glossary fingerprint definition
   are fallible and partly stale. Handoffs: [live
-  buffer](./issues/28-live-buffer-and-persisted-index-consistency.md), [query
-  core](./issues/29-query-core-and-plan.md),
-  [host](./issues/33-workspace-host-and-composition.md),
-  [diagnostics](./issues/34-error-and-diagnostic-architecture.md). Ticket 32
+  buffer](./tickets/28-live-buffer-and-persisted-index-consistency.md), [query
+  core](./tickets/29-query-core-and-plan.md),
+  [host](./tickets/33-workspace-host-and-composition.md),
+  [diagnostics](./tickets/34-error-and-diagnostic-architecture.md). Ticket 32
   removes the platform family from the store identity.
 - [What does a durable index repair journal cost and
-  save?](./issues/26-measure-index-recovery-journal.md): cost screen measured,
+  save?](./tickets/26-measure-index-recovery-journal.md): cost screen measured,
   no journal chosen. Against the loose saved-work upper bound no candidate
   rejects. At 50,000 notes the external facts journal costs 76 ms per command
   against a 1,332.9 ms bound for rebuilds. The bound counts the persist that a
@@ -462,9 +462,9 @@ redesign. It ends at hand-off to specification.
   85 percent more write time and 2 times size for a facet layout stay untested.
   The screen split rows round-robin, not the decided layout. The `None` versus
   `Immediate` choice stays with ticket 36. Handoff: [replay
-  prototype](./issues/27-index-replay-prototype-and-fault-tests.md).
+  prototype](./tickets/27-index-replay-prototype-and-fault-tests.md).
 - [Does the index replay prototype survive fault tests, and what does recovery
-  cost?](./issues/27-index-replay-prototype-and-fault-tests.md): the real-layout
+  cost?](./tickets/27-index-replay-prototype-and-fault-tests.md): the real-layout
   probe passes 63 of 63 macOS release-profile cases. The Linux container run
   passes 62 of 63 cases (one ignored by design) against `.traces/index.redb`.
   The same-incarnation, same-revision fork exposes a missing content check. A
@@ -488,14 +488,14 @@ redesign. It ends at hand-off to specification.
   establish a general redb failure rule.
 
   Ticket 27 records a completed investigation, not complete adoption proof.
-  [Ticket 36](./issues/36-reconcile-decisions-and-audit-coverage.md) owns
+  [Ticket 36](./tickets/36-reconcile-decisions-and-audit-coverage.md) owns
   adoption; ticket 33 owns the host freshness decision. The probe source is in
   `.scratch/arch-design/research/27-probe/replay/`. The production `test-utils`
   seams lived only on the removed scratch branch, so a future run needs them
   again; ticket 35 decides their durable version. The linked ticket and research
   asset distinguish the tested behavior from the remaining gates.
 - [How should open editor buffers relate to the persisted
-  index?](./issues/28-live-buffer-and-persisted-index-consistency.md): every
+  index?](./tickets/28-live-buffer-and-persisted-index-consistency.md): every
   host query sees open-buffer content. The CLI sees the saved store only. This
   divergence is a new documented surface. An open buffer feeds a derived
   in-memory generation that is never persisted. Each derivation reapplies all
@@ -516,7 +516,7 @@ redesign. It ends at hand-off to specification.
   release nothing. Ticket 33 wires these rules and chooses the numeric staleness
   bound.
 - [What is the query core: grammar, IR/plan, rows, output
-  formatting?](./issues/29-query-core-and-plan.md): both grammars lower to one
+  formatting?](./tickets/29-query-core-and-plan.md): both grammars lower to one
   predicate IR with spans and a typed builder. Pushdown results are Exact,
   Inexact or Unsupported, and the residual filter always runs. The first
   implementation ships range keys for unquoted numeric, temporal and bool
@@ -532,7 +532,7 @@ redesign. It ends at hand-off to specification.
   labels escape terminal controls but are not typed serialization. Tickets 30,
   31, 33, 34 and 35 take the handoffs.
 - [What owns root confinement and path
-  identity?](./issues/32-path-and-capability-model.md): `ProjectRoot` owns
+  identity?](./tickets/32-path-and-capability-model.md): `ProjectRoot` owns
   confinement I/O. `RelativePath` is a pure UTF-8 string with `/` separators.
   `ProjectRoot` owns native conversion and component validation, with typed
   errors for native-unrepresentable names. No public zero-cost path view
@@ -553,20 +553,20 @@ redesign. It ends at hand-off to specification.
   global config obey ticket 22. `DryRun` uses the writer rule with that
   exception.
 
-- [Should schemas also constrain note body sections, and how?](./issues/38-body-section-schemas.md#answer):
+- [Should schemas also constrain note body sections, and how?](./tickets/38-body-section-schemas.md#answer):
   Schemas check heading counts, order, and nesting. The check uses facts from
   a fresh parse of the source revision. It is advisory and changes neither the
   index format nor the frontmatter write gate. Ticket 37 takes rule composition
   and the TOML shape. Ticket 34 takes diagnostic codes and the envelope.
 
-- [Temporal boundary and dialects](./issues/30-temporal-boundary-and-dialects.md#answer):
+- [Temporal boundary and dialects](./tickets/30-temporal-boundary-and-dialects.md#answer):
   The `temporal` module owns temporal types, calendar arithmetic, week rules,
   zone resolution, and date parsing. The `config` module parses `[date]` and
   supplies a validated `TemporalPolicy`. Each query, render, or request uses
   one `TemporalFrame` with a clock sample and a zone cell. Moment compatibility
   stays in the template adapter.
 
-- [What is the template engine boundary with query, schema, temporal, and the host?](./issues/31-template-engine-boundary.md#answer):
+- [What is the template engine boundary with query, schema, temporal, and the host?](./tickets/31-template-engine-boundary.md#answer):
   The engine is an adapter layer. Typed wrappers carry dates, durations, and
   links. One `RenderInputs` record and one `Environment` for each render carry
   every dependency. A wrapper that cannot return an error records it in an
@@ -581,7 +581,7 @@ redesign. It ends at hand-off to specification.
   64 entries per render. Use the pattern and flags as the key. Limit the size
   of each pattern.
 
-- [What is the workspace host, and what is the CLI allowed to own?](./issues/33-workspace-host-and-composition.md#answer):
+- [What is the workspace host, and what is the CLI allowed to own?](./tickets/33-workspace-host-and-composition.md#answer):
   A headless `WorkspaceHost` composes the services, and the cold CLI builds one
   per process. A `HostRuntime` adds the overlay, one owner thread, workers, and
   the watcher for the LSP. The host opens the store for each persist and
@@ -589,21 +589,21 @@ redesign. It ends at hand-off to specification.
   of the command outcome. Violations keep exit code 1. Tickets 34, 35, 36, and
   39 take the handoffs.
 
-- [How does Traces version and release the codebase?](./issues/39-codebase-versioning-and-release.md#answer):
+- [How does Traces version and release the codebase?](./tickets/39-codebase-versioning-and-release.md#answer):
   A release is an annotated tag `vMAJOR.MINOR.PATCH`, and the first one ends
   pre-release. One manifest key holds the version. The task `release:check`
   fails when the version is not newer than the newest tag, and it fails closed
   without history. `git-cliff` writes the release notes. The install line uses
   a Git tag with `--locked`. Tickets 25, 35, and 36 take the handoffs.
 
-- [Who owns diagnostics, and what do library errors carry?](./issues/34-error-and-diagnostic-architecture.md#answer):
+- [Who owns diagnostics, and what do library errors carry?](./tickets/34-error-and-diagnostic-architecture.md#answer):
   Libraries own diagnostics in one presentation-free envelope. A `Diagnose`
   trait on each error enum returns it. `DiagnosticSpan` embeds `ByteSpan` from
   `position`. The CLI keeps `miette`, stderr layout, and exit. Exit 2 covers a
   usage error and a broken schema. Codes are dotted, and `traces check` gains
   `--format json`. Tickets 33, 35, 36, and 37 take the handoffs.
 
-- [Single crate or workspace, and what is the public surface?](./issues/35-crate-topology-and-public-surface.md#answer):
+- [Single crate or workspace, and what is the public surface?](./tickets/35-crate-topology-and-public-surface.md#answer):
   A workspace of three crates: `traces-core`, `traces-cli`, and
   `traces-test-support`. The CLI package builds the binary `traces`. The
   test-support crate is a leaf. One `internals` feature gives benches and fuzz
@@ -611,13 +611,13 @@ redesign. It ends at hand-off to specification.
   the 8,602 baseline lines. A `ChangeSource` port keeps the watcher out of core.
   Tickets 25, 33, 36, 37, and 39 take the handoffs.
 
-- [Do the resolved decisions cohere, and has every subsystem been scrutinised?](./issues/36-reconcile-decisions-and-audit-coverage.md#answer):
+- [Do the resolved decisions cohere, and has every subsystem been scrutinised?](./tickets/36-reconcile-decisions-and-audit-coverage.md#answer):
   The audit fixes the value and module boundaries and orders the refactor.
   `Durability::None` stays provisional. The LSP restart test gates index replay.
   File-operation recovery gates multi-note MCP writes. The handoff includes
   tickets 38 and 39. Final specification sign-off follows ticket 37.
 
-- [Schema internals](./issues/37-schema-internals-simplification.md#answer):
+- [Schema internals](./tickets/37-schema-internals-simplification.md#answer):
   One construction entry point returns a complete schema bundle or broken
   schema diagnostics. Each request uses the snapshot that the host selects at
   admission. Note checks and class queries use the same binding rules. The
@@ -637,11 +637,11 @@ redesign. It ends at hand-off to specification.
 ## Not yet specified
 
 - **Note parser internals**: graduated. [Ticket
-  23](./issues/23-note-document-model.md) decides status interning, the second
+  23](./tickets/23-note-document-model.md) decides status interning, the second
   pass, the footprint, and footnote, callout and slug modelling. Only the
   measurements it lists remain.
 - **Index internals**: graduated to [the index read model
-  decision](./issues/24-index-read-model-and-query-execution.md). Exact key
+  decision](./tickets/24-index-read-model-and-query-execution.md). Exact key
   encoding, task-heavy and real-vault measurements, and cross-platform locking
   remain evidence gates.
 - **Output formats** (`--format json|csv`) remain open. Ticket 29 moves
@@ -649,14 +649,14 @@ redesign. It ends at hand-off to specification.
 - **Async dialog bridging** for a long-lived host remains open. The
   forward-consumer and workspace-host decisions constrain it.
 - **Persistence portability** (cache across OSes): graduated to [the path model
-  decision](./issues/32-path-and-capability-model.md). The store form is
+  decision](./tickets/32-path-and-capability-model.md). The store form is
   portable. The canonical root, not the platform family, scopes a store.
 - **Agent workflows around the check** (validated CLI write commands, isolated
   session or inbox with a gated merge, per-folder instruction snippets): product
   features outside the destination. Only their pressure on core (a change-set
   check with a base and destination path) is recorded in [ticket
-  20](./issues/20-schema-note-typing-and-validation.md) and [ticket
-  33](./issues/33-workspace-host-and-composition.md).
+  20](./tickets/20-schema-note-typing-and-validation.md) and [ticket
+  33](./tickets/33-workspace-host-and-composition.md).
 
 ## Out of scope
 

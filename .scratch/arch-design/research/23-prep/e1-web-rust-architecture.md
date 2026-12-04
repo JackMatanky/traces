@@ -192,7 +192,7 @@ the ticket.
   `c1-digests-lsp.md` found no evidence for rumdl in the digest.
   `e3-web-spans-positions-perf.md` says rumdl uses full sync.
 - The first version cites
-  `.scratch/arch-design/issues/23-note-document-model.md:176-179`. These lines
+  `.scratch/arch-design/tickets/23-note-document-model.md:176-179`. These lines
   belong to an earlier version of the ticket.
 - The statement "an edit at line 1 invalidates every stored range" is true. It
   does not show that a per-file row costs more than a per-file reparse.

@@ -1,7 +1,7 @@
 # Ticket 29 prep: brief and breakdown
 
 This prep gives evidence and candidate designs for the grilling of
-`issues/29-query-core-and-plan.md`. This prep decides nothing. The user answers
+`tickets/29-query-core-and-plan.md`. This prep decides nothing. The user answers
 the grilling questions.
 
 ## Layout

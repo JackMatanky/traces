@@ -1,7 +1,7 @@
 # Ticket 24 prep: brief and breakdown
 
 This prep gives evidence and candidate designs for the grilling of
-`issues/24-index-read-model-and-query-execution.md`. This prep decides nothing.
+`tickets/24-index-read-model-and-query-execution.md`. This prep decides nothing.
 The user answers the grilling questions.
 
 ## Layout

@@ -3,7 +3,7 @@
 ## Purpose
 
 Prepare evidence for [Where do temporal, format dialects and calendar helpers
-belong?](../../issues/30-temporal-boundary-and-dialects.md).
+belong?](../../tickets/30-temporal-boundary-and-dialects.md).
 Do not resolve the ticket. Do not implement the redesign.
 The ticket remains claimed for preparation and the later human discussion.
 

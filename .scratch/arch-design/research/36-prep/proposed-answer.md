@@ -1,6 +1,6 @@
 # Ticket 36 proposed answer
 
-[Current ticket](../../arch-design/issues/36-reconcile-decisions-and-audit-coverage.md)
+[Current ticket](../../tickets/36-reconcile-decisions-and-audit-coverage.md)
 | [Evidence and audit ledger](notes.md)
 
 This draft changes no ticket or map entry. Ticket 36 can reconcile the

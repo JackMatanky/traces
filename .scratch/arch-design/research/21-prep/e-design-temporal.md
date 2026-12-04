@@ -3,12 +3,12 @@
 ## Summary and evidence boundary
 
 [V]
-[What is the explicit execution context, and what ambient state is eliminated?](../../issues/21-ambient-environment-and-execution-context.md):36-43
+[What is the explicit execution context, and what ambient state is eliminated?](../../tickets/21-ambient-environment-and-execution-context.md):36-43
 adopts the destination of
-[What are the coercion and comparison rules?](../../issues/19-coercion-and-comparison-policy.md):
+[What are the coercion and comparison rules?](../../tickets/19-coercion-and-comparison-policy.md):
 naive datetimes are civil; explicit-offset datetimes are instants; zone, `now`
 and `today` enter evaluation, not the persisted index. [V]
-[What is the schema note typing and validation policy?](../../issues/20-schema-note-typing-and-validation.md):66-72
+[What is the schema note typing and validation policy?](../../tickets/20-schema-note-typing-and-validation.md):66-72
 requires use cases to be functions with explicit inputs, not held context
 objects. [P] This menu concerns only temporal values and their handoff to query,
 sort and template; names in sketches are placeholders, not type decisions.
@@ -60,9 +60,9 @@ file or lines, [H] inference, [P] proposal.
 [P] A decision on one item does not select all others: a `Zoned` snapshot can
 coexist with a bind step; a CLI can retain its current guard while a future host
 passes values. [V]
-[What are the query core and plan boundaries?](../../issues/29-query-core-and-plan.md),
-[What is the temporal boundary and dialect policy?](../../issues/30-temporal-boundary-and-dialects.md),
-[What is the template engine boundary?](../../issues/31-template-engine-boundary.md)
+[What are the query core and plan boundaries?](../../tickets/29-query-core-and-plan.md),
+[What is the temporal boundary and dialect policy?](../../tickets/30-temporal-boundary-and-dialects.md),
+[What is the template engine boundary?](../../tickets/31-template-engine-boundary.md)
 each own downstream implementation details (`b-prior-decisions.md:90-103`).
 
 ## T6. Prerequisite: current index violates the destination
@@ -85,13 +85,13 @@ not cross threads (`src/temporal/mod.rs:57-68,193-203`).
 | C. Keep persisted behavior as current [P] | Zero changes. | Sound for short-lived CLI with same zone at index and evaluation only when zone remains fixed [H]. | Silently stale `file.day` and naive instants on zone change; no evaluation-only guarantee; deletes nothing. |
 
 [P] **Lean A as a dependency, not an immediate ticket-21 implementation**:
-[What are the coercion and comparison rules?](../../issues/19-coercion-and-comparison-policy.md)
+[What are the coercion and comparison rules?](../../tickets/19-coercion-and-comparison-policy.md)
 owns the normative civil/instant rule;
-[What is the index read model and query execution contract?](../../issues/24-index-read-model-and-query-execution.md)
+[What is the index read model and query execution contract?](../../tickets/24-index-read-model-and-query-execution.md)
 owns cache encoding,
-[What are the index freshness and invalidation rules?](../../issues/25-index-freshness-and-invalidation.md)
+[What are the index freshness and invalidation rules?](../../tickets/25-index-freshness-and-invalidation.md)
 owns migration/invalidation, and
-[What are the query core and plan boundaries?](../../issues/29-query-core-and-plan.md)
+[What are the query core and plan boundaries?](../../tickets/29-query-core-and-plan.md)
 owns demand-time `file.day`/`cday`/`mday` resolution. [H] A changed index record
 format or full index rebuild must make old zone-derived records inaccessible;
 merely changing writers is insufficient. [P] Ticket 21 can settle future inputs
@@ -146,7 +146,7 @@ current CLI local dates and permits different workspaces, while default system
 discovery still needs a clear failure choice. **Best dissent:** [H] A-only is
 less product surface and may be enough for initial one-workspace LSP;
 per-workspace zone config is needless until a real user needs it. [P]
-[What is the config ownership and lifecycle?](../../issues/22-config-ownership-and-lifecycle.md)
+[What is the config ownership and lifecycle?](../../tickets/22-config-ownership-and-lifecycle.md)
 owns key name, trusted loading, scope, precedence and reload; 21 must hand over
 *resolved selected `TimeZone` at evaluation entry*, visibility after config
 changes, and the default/failure contract, not write a setting here.
@@ -173,7 +173,7 @@ before a demand exists.
 a date-sensitive evaluation needs a zone; do not falsely label unknown as UTC.**
 [H] A non-date command need not fail solely because no zone was discoverable, if
 no temporal evaluation occurs. [P] Error *placement* and warning rendering go to
-[What is the error and diagnostic architecture?](../../issues/34-error-and-diagnostic-architecture.md).
+[What is the error and diagnostic architecture?](../../tickets/34-error-and-diagnostic-architecture.md).
 **Best dissent:** B makes container deployments usable without setup if a
 clearly surfaced warning is acceptable; decide this as user-facing semantic
 policy, not a Jiff API accident.
@@ -204,11 +204,11 @@ uses Monday and Org defaults Monday but permits another weekday
 accepted, C supplies B's small weekday value, never a `DateConfig` held by a
 value comparator.** [H] Fixed Monday is not automatically the existing Traces
 rule: verify in
-[What is the temporal boundary and dialect policy?](../../issues/30-temporal-boundary-and-dialects.md)
+[What is the temporal boundary and dialect policy?](../../tickets/30-temporal-boundary-and-dialects.md)
 before writing compatibility claims. **Best dissent:** users may already
 interpret `sow` by their locale; then B/C is essential, but locale-based D makes
 host behavior implicit again. [P]
-[What is the config ownership and lifecycle?](../../issues/22-config-ownership-and-lifecycle.md)
+[What is the config ownership and lifecycle?](../../tickets/22-config-ownership-and-lifecycle.md)
 owns the setting/reload, 27 owns calendar semantics; 21 passes chosen weekday if
 configurable.
 
@@ -269,9 +269,9 @@ cached results has no effect. [V] Tasks explicitly rebuilds its relative query
 at midnight; Dataview's observed index-revision refresh does not establish a
 midnight trigger (`c-digest-lessons.md:3-10,56-64`). [P] Scheduling diagnostics
 refresh belongs to
-[What is the workspace host and composition model?](../../issues/33-workspace-host-and-composition.md)
+[What is the workspace host and composition model?](../../tickets/33-workspace-host-and-composition.md)
 and
-[How do live buffers and the persisted index stay consistent?](../../issues/28-live-buffer-and-persisted-index-consistency.md),
+[How do live buffers and the persisted index stay consistent?](../../tickets/28-live-buffer-and-persisted-index-consistency.md),
 not an ambient read in comparison. MCP can sample per stateless call with
 explicit workspace/config identity (`d-external-precedent.md:185-208`).
 
@@ -492,13 +492,13 @@ sketch below); query binder chooses how each operator uses it. A query
 `lower <= instant && instant < upper`; that must not silently replace ticket
 19's separate rule that `Date` compares as civil midnight against civil
 datetimes
-([What are the coercion and comparison rules?](../../issues/19-coercion-and-comparison-policy.md):94-100,180-188).
+([What are the coercion and comparison rules?](../../tickets/19-coercion-and-comparison-policy.md):94-100,180-188).
 [P] Specify which syntax constructs demand interval matching versus point
 promotion in ticket 26; `instant < day interval` uses `< lower` only under an
 explicit interval interpretation. [P] 21 provides an immutable zone;
-[What is the temporal boundary and dialect policy?](../../issues/30-temporal-boundary-and-dialects.md)
+[What is the temporal boundary and dialect policy?](../../tickets/30-temporal-boundary-and-dialects.md)
 owns date arithmetic/edge errors,
-[What are the query core and plan boundaries?](../../issues/29-query-core-and-plan.md)
+[What are the query core and plan boundaries?](../../tickets/29-query-core-and-plan.md)
 owns operand binding and operator application.
 
 ```rust
@@ -594,7 +594,7 @@ unknown.
    turning all out-of-range inputs into `None` may currently be normal for a
    filter (`src/query/grammar/filter.rs:375-435,655-703`), but deciding
    user-visible invalid-date policy is for
-   [What is the error and diagnostic architecture?](../../issues/34-error-and-diagnostic-architecture.md),
+   [What is the error and diagnostic architecture?](../../tickets/34-error-and-diagnostic-architecture.md),
    not an unchecked `unwrap` in temporal.
 5. [P] No clock, zone, `DateConfig`, cwd, config roots, dialog provider, or
    trust state should be stored inside a primitive field comparator. [V] Ticket

@@ -432,7 +432,7 @@ Projects and subsystems examined:
 - Traces Decision: Schemas validate note data as an advisory, on-demand check.
   They never gate the read or index path. Gating is strictly host policy
   (e.g., MCP agent tools may gate writes, while CLI and LSP are advisory) [V:
-  `.scratch/arch-design/issues/20-schema-note-typing-and-validation.md`].
+  `.scratch/arch-design/tickets/20-schema-note-typing-and-validation.md`].
 - Supporting Evidence:
   - Fileclass author explicitly states: "Nothing is ever blocked. A note that
     violates its class can be saved, left, and come back to — required is a
@@ -459,7 +459,7 @@ Projects and subsystems examined:
 
 - Traces Decision: When multiple classes declare the same field, the
   **first-listed class wins** the whole declaration [V:
-  `.scratch/arch-design/issues/20-schema-note-typing-and-validation.md`].
+  `.scratch/arch-design/tickets/20-schema-note-typing-and-validation.md`].
 - Supporting Evidence:
   - Matches standard programming language precedence (e.g., Python C3 MRO,
     where the first base class in `class C(A, B)` takes precedence).
@@ -483,7 +483,7 @@ Projects and subsystems examined:
 
 - Traces Decision: Schema checks enforce `required`, `multi`, `min`, `max`,
   `step`, and date/format [V:
-  `.scratch/arch-design/issues/20-schema-note-typing-and-validation.md`].
+  `.scratch/arch-design/tickets/20-schema-note-typing-and-validation.md`].
 - Supporting Evidence:
   - Community Feature Request #107050 ("Custom Property Restrictions and Types")
     specifically demands min/max for ratings, step constraints, and link target
@@ -508,7 +508,7 @@ Projects and subsystems examined:
 
 - Traces Decision: A note declares its class(es) in a frontmatter field
   (default `class`, configurable) [V:
-  `.scratch/arch-design/issues/20-schema-note-typing-and-validation.md`].
+  `.scratch/arch-design/tickets/20-schema-note-typing-and-validation.md`].
 - Supporting Evidence:
   - Frontmatter properties are file-local, surviving file moves across folders
     and renames [V: https://mdelobelle.github.io/fileclass/schema/].
@@ -533,7 +533,7 @@ Projects and subsystems examined:
 - Traces Decision: Unknown fields are always detected and returned as
   violations with a `closest` match suggestion; hosts decide whether to
   filter or warn [V:
-  `.scratch/arch-design/issues/20-schema-note-typing-and-validation.md`].
+  `.scratch/arch-design/tickets/20-schema-note-typing-and-validation.md`].
 - Supporting Evidence:
   - Catches typing mistakes (e.g. `authr` instead of `author`).
 - Contradicting Evidence:

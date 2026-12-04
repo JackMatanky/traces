@@ -14,7 +14,8 @@
 > still says `proposed`).
 
 **Ticket:**
-`.scratch/arch-design/issues/01-research-verify-load-bearing-claims.md`  
+`.scratch/arch-design/tickets/01-research-verify-load-bearing-claims.md`
+
 **Deliverable:**
 `.scratch/arch-design/research/01-verify-load-bearing-claims.md`  
 **Status:** Complete

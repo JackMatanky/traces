@@ -18,7 +18,7 @@ penalty" appears repeatedly across the codebase research corpus:
 
 1. `.scratch/arch-design/research/19-prep/h-quote-escape-feasibility.md:13,57-73`
    [V: file read]
-2. `.scratch/arch-design/issues/18-value-model.md:218-223` [V: file read]
+2. `.scratch/arch-design/tickets/18-value-model.md:218-223` [V: file read]
 3. `.scratch/arch-design/research/20-prep/h-arch-design-note-split-review.md:22,37`
    [V: file read]
 4. `.scratch/arch-design/research/20-prep/round3/D-text-vs-typed.md:301-304,401-403`

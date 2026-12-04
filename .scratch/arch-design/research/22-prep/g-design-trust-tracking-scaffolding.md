@@ -11,7 +11,7 @@
 ## 1. Executive Summary & Verification Context
 
 This document provides independent design options for Wayfinder Ticket 22
-(`.scratch/arch-design/issues/22-config-ownership-and-lifecycle.md`), focusing
+(`.scratch/arch-design/tickets/22-config-ownership-and-lifecycle.md`), focusing
 on:
 
 - **Sub-question (d)**: The twin `TrustStore` and `TrackerStore` over
@@ -30,7 +30,7 @@ on:
 ### Compatibility Envelope & Strategic Mandates
 
 1. **Ticket 16 Envelope Rulings**
-   (`issues/16-grilling-compatibility-envelope.md:51-96`):
+   (`tickets/16-grilling-compatibility-envelope.md:51-96`):
    - **Trust gate behaviour**: Untrusted or stale local configuration refuses to
      load; hash must be verified before parse [V: `issues/16:82`]. **Frozen**.
    - **Trust/tracking symlink layout under XDG**: Symlink paths and tracker
@@ -43,7 +43,7 @@ on:
    - **Visibility Rule**: Default direction is narrower visibility; limit `pub`
      to outward-facing components [V: `issues/16:89-95`].
 2. **Ticket 21 Execution Context Obligations**
-   (`issues/21-ambient-environment-and-execution-context.md:76-202`):
+   (`tickets/21-ambient-environment-and-execution-context.md:76-202`):
    - **O1**: Adapter snapshots OS inputs once at workspace open [V:
      `issues/21:76-82`].
    - **O2**: Hash-verify local config before parse [V: `issues/21:101-103`].

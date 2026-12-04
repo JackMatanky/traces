@@ -10,7 +10,7 @@ Read [the results](./27-index-replay-prototype.md) for the completed experiments
 and their limits.
 
 This plan prepares the grilling of
-[27-index-replay-prototype-and-fault-tests.md](../issues/27-index-replay-prototype-and-fault-tests.md).
+[27-index-replay-prototype-and-fault-tests.md](../tickets/27-index-replay-prototype-and-fault-tests.md).
 It separates inherited contracts, production facts, external lessons, DQ
 decisions, fault cases, measurements, and result-dependent decisions. The DQ
 decisions define the proposed prototype, not journal adoption.

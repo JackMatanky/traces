@@ -1,7 +1,7 @@
 # e: External design precedents for ticket 30
 
 Research note for
-[issue 30](../../issues/30-temporal-boundary-and-dialects.md) ("Where do
+[issue 30](../../tickets/30-temporal-boundary-and-dialects.md) ("Where do
 temporal, format dialects and calendar helpers belong?").
 Prepared for the owner's grilling. This file gives evidence and
 counterexamples from outside the repository. It does not resolve the ticket.
@@ -200,7 +200,7 @@ an owner-confirmed need for Moment tokens in queries or config.
   selector", not "full date".
 - [V] Ticket 20 hands over a truncated sentence ("Only date, datetime and")
   inside its
-  [Date-shaped-text discussion](../../issues/20-schema-note-typing-and-validation.md),
+  [Date-shaped-text discussion](../../tickets/20-schema-note-typing-and-validation.md),
   lines 305-315. Ticket 20 already delegates the value check to the date-format
   check, and B26's accepted rule accepts complete scalars provisionally. The
   fragment does not gate the check in this file. Ticket 36 keeps it as a

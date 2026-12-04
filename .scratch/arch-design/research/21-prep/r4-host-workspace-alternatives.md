@@ -7,7 +7,7 @@ one fact that would flip it.
 
 Status: incomplete historical research; the
 [r5 host challenge](./r5-host-adversarial.md) and
-[ticket 21 Answer](../../issues/21-ambient-environment-and-execution-context.md#answer)
+[ticket 21 Answer](../../tickets/21-ambient-environment-and-execution-context.md#answer)
 supersede its provisional design recommendations.
 
 ---

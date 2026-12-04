@@ -1,6 +1,6 @@
 # Ticket 33 research: workspace host
 
-Source: [ticket 33](../../arch-design/issues/33-workspace-host-and-composition
+Source: [ticket 33](../../tickets/33-workspace-host-and-composition
 The map and resolved tickets 16, 17, 21, 22, 25, 28, 29, and 32 set the
 constraints. Ticket 17 commits the LSP. MCP remains design pressure.
 

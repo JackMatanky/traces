@@ -5,7 +5,7 @@
 - **Baseline Git HEAD**: `8064cf76` (incorporating `main @ 207cc3fb`)
 - **Focus**: Synthesize constraints, obligations, precedents, tactical findings,
   contradictions, and downstream handoffs for Ticket 22
-  (`issues/22-config-ownership-and-lifecycle.md`).
+  (`tickets/22-config-ownership-and-lifecycle.md`).
 
 ---
 
@@ -32,7 +32,7 @@ Sources audited: Issue 21 Answer & Prep (`issues/21`, `brief-r3.md`,
 
 ## 2. Ticket 21 Interface Obligations on Config
 
-Ticket 21 (`issues/21-ambient-environment-and-execution-context.md#answer`)
+Ticket 21 (`tickets/21-ambient-environment-and-execution-context.md#answer`)
 establishes strict architectural contracts on how configuration is discovered,
 acquired, validated, and bound.
 
