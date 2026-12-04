@@ -359,6 +359,8 @@ exit 0
 EOF
   chmod +x "${sbx}/bin/cargo"
   cp "${BENCH_TASK}" "${sbx}/bench_task"
+  mkdir -p "${sbx}/.mise/tasks/bench"
+  cp "${ROOT}/.mise/tasks/bench/report" "${sbx}/.mise/tasks/bench/report"
   local run=(
     env MISE_PROJECT_ROOT="${sbx}" MISE_TASK_DIR="${sbx}"
     usage_mode=normal usage_verbose=false usage_report=mybase
@@ -396,6 +398,54 @@ EOF
     test -f "${sbx}/.criterion/g1/100/sib/estimates.json"
 }
 
+test_flamegraph() {
+  local sbx; sbx="$(new_sandbox)"
+  touch "${sbx}/benches/sbx_other.rs"
+  mkdir -p "${sbx}/bin"
+  cp "${BENCH_TASK}" "${sbx}/bench_task"
+  cat > "${sbx}/bin/cargo" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> calls
+[[ "$1 $2 $3 $4" == 'flamegraph --features test-utils --bench' ]] || exit 1
+[[ "$6" == --output ]] || exit 1
+touch "$7"
+EOF
+  chmod +x "${sbx}/bin/cargo"
+  local -a run=(
+    env MISE_PROJECT_ROOT="${sbx}" PATH="${sbx}/bin:${PATH}"
+    usage_mode=normal usage_flamegraph=true
+  )
+  local status=0
+  ( cd "${sbx}" && "${run[@]}" usage_files=sbx_bench usage_sudo=true \
+    "usage_args='example filter'" bash ./bench_task ) >/dev/null 2>&1 || status=$?
+  assert "T8 single-target profile succeeds" test "${status}" -eq 0
+  assert "T8 single-target profile names the default output" test -f "${sbx}/flamegraph.svg"
+  assert "T8 sampler gets root flag, default duration, and filter" \
+    grep -Fq -- '--root -- --bench --profile-time 5 example filter' "${sbx}/calls"
+
+  status=0
+  ( cd "${sbx}" && "${run[@]}" usage_profile_time=2 usage_sudo=true bash ./bench_task ) \
+    >/dev/null 2>&1 || status=$?
+  assert "T8 multi-target profile succeeds" test "${status}" -eq 0
+  assert "T8 multi-target profile keeps both SVGs" \
+    test -f "${sbx}/flamegraph-sbx_bench.svg" -a -f "${sbx}/flamegraph-sbx_other.svg"
+  assert "T8 explicit profile duration reaches Criterion" \
+    grep -Fq -- '-- --bench --profile-time 2' "${sbx}/calls"
+
+  if [[ "${OSTYPE:-}" == darwin* ]]; then
+    status=0
+    ( cd "${sbx}" && "${run[@]}" bash ./bench_task ) >/dev/null 2>&1 || status=$?
+    assert "T8 darwin without --sudo fails fast" test "${status}" -eq 2
+  fi
+
+  status=0
+  ( cd "${sbx}" && "${run[@]}" usage_mode=quick bash ./bench_task ) \
+    >/dev/null 2>&1 || status=$?
+  assert "T8 incompatible mode is rejected" test "${status}" -eq 2
+  assert "T8 invalid flags do not start Cargo" test "$(wc -l < "${sbx}/calls" 2>/dev/null || true)" -eq 3
+  assert "T8 profiles do not create a Criterion store" test ! -e "${sbx}/.criterion"
+}
+
 main() {
   test_migration
   test_idempotent
@@ -411,6 +461,7 @@ main() {
   test_clean_dry_run_no_mutation
   test_clean_full_preserves_history
   test_snapshot_replaces_not_nests
+  test_flamegraph
 
   printf '\nselftest: %d passed, %d failed\n' "${pass_count}" "${fail_count}"
   [[ "${fail_count}" -eq 0 ]]

@@ -4,7 +4,6 @@
 #MISE outputs=[]
 #MISE cache = { enabled = false }
 #MISE output = "interleave"
-#MISE depends_post = ["bench:report"]
 #MISE extends="bench"
 #USAGE flag "-f --files <pattern>" {
 #USAGE   help "Select bench targets (`benches/*.rs`) by file-name substring match"
@@ -57,6 +56,31 @@
 #USAGE complete "baseline" run="critcmp --baselines 2>/dev/null"
 #USAGE flag "--model" help="Fit performance models to criterion output after benchmarking"
 #USAGE flag "--plot" help="Render fitted model plots in the terminal (requires --model)"
+#USAGE flag "--flamegraph" {
+#USAGE   help "Sample CPU into a flamegraph SVG instead of measuring"
+#USAGE   long_help """
+#USAGE   Profiles each selected target without saving Criterion results.
+#USAGE   One target writes `flamegraph.svg` in the project root.
+#USAGE   Multiple targets write `flamegraph-<target>.svg` files.
+#USAGE
+#USAGE   Conflicts: rejects `-r`, `--compare`, `--model`, `--plot`, `--mode quick`,
+#USAGE   and `--mode test` (fail fast; profiling writes no baselines).
+#USAGE
+#USAGE   Examples:
+#USAGE   - `mise run bench -f index_refresh --flamegraph --sudo -- 'WorkspaceIndex::refresh/no-op/1000'`
+#USAGE   - `mise run bench -m index --flamegraph --sudo --profile-time 10`
+#USAGE   """
+#USAGE }
+#USAGE flag "--profile-time <secs>" {
+#USAGE   help "Seconds per matched benchmark in flamegraph mode (default: 5)"
+#USAGE }
+#USAGE flag "--sudo" {
+#USAGE   help "Run the sampler with sudo (dtrace needs root on macOS)"
+#USAGE   long_help """
+#USAGE   Passes `--root` to `cargo flamegraph`. The build runs without sudo.
+#USAGE   Use this flag on macOS for DTrace. On Linux, `perf` permissions vary.
+#USAGE   """
+#USAGE }
 #USAGE flag "--verbose" negate="--no-verbose" default=#true help="Criterion detailed reporting (default on; `--no-verbose` terse)"
 #USAGE arg "[args]" var=#true {
 #USAGE   help "Extra arguments forwarded to `cargo bench`"
@@ -303,6 +327,82 @@ snapshot_baseline() {
 }
 
 #######################################
+# Fail fast on flag combinations that flamegraph mode cannot honor.
+#
+# Profiling writes no criterion data and no baselines, so any baseline,
+# comparison, model, or report flag would silently do nothing (or compare
+# stale data). `-m/--mode` values other than `normal` change the run shape:
+# `quick` measures, `test` smoke-runs via `cargo test` and would give the
+# sampler no hot loop. Reject with a named conflict instead of warning.
+#
+# Globals:
+#   `usage_flamegraph`, `usage_report`, `usage_compare`, `usage_model`,
+#   `usage_plot`, `usage_mode`: flags parsed by `mise`
+# Returns:
+#   `0` when the combination is valid (or flamegraph mode is off);
+#   `2` with a named conflict on `STDERR` otherwise
+#######################################
+guard_flamegraph_conflicts() {
+  if [[ "${usage_flamegraph:-false}" != "true" ]]; then
+    if [[ "${usage_sudo:-false}" == "true" || -n "${usage_profile_time:-}" ]]; then
+      printf 'bench: --sudo and --profile-time require --flamegraph\n' >&2
+      return 2
+    fi
+    return 0
+  fi
+
+  local -a conflicts=()
+  [[ -n "${usage_report:-}" ]] && conflicts+=("-r/--report")
+  [[ -n "${usage_compare:-}" ]] && conflicts+=("--compare")
+  [[ "${usage_model:-false}" == "true" ]] && conflicts+=("--model")
+  [[ "${usage_plot:-false}" == "true" ]] && conflicts+=("--plot")
+  [[ "${usage_mode?}" != "normal" ]] && conflicts+=("--mode ${usage_mode}")
+
+  if [[ "${#conflicts[@]}" -gt 0 ]]; then
+    printf 'bench: --flamegraph conflicts with: %s\n' \
+      "${conflicts[*]}" >&2
+    printf 'bench: flamegraph mode profiles only; drop the conflicting flag(s)\n' >&2
+    return 2
+  fi
+}
+
+#######################################
+# Run the sampler once per target. Cargo flamegraph accepts one `--bench`.
+#######################################
+run_flamegraph() {
+  local seconds="${usage_profile_time:-5}"
+  if [[ ! "${seconds}" =~ ^[1-9][0-9]*$ ]]; then
+    printf 'bench: --profile-time requires a positive integer\n' >&2
+    return 2
+  fi
+
+  local -a extra_args root_flag=()
+  eval "extra_args=(${usage_args:-})"
+  [[ "${usage_sudo:-false}" == "true" ]] && root_flag+=(--root)
+
+  # macOS dtrace needs root; without `--root` the run dies mid-sample with a
+  # cryptic `dtrace: failed to compile script` after a full rebuild. Fail
+  # fast instead. Linux needs no root unless perf_event_paranoid > 1.
+  if [[ "${root_flag[*]}" != "--root" && "${OSTYPE:-}" == darwin* ]]; then
+    printf 'bench: macOS sampling needs --sudo (dtrace); re-run with it\n' >&2
+    return 2
+  fi
+
+  local i target output
+  for (( i = 1; i < ${#targets[@]}; i += 2 )); do
+    target="${targets[i]}"
+    output="${MISE_PROJECT_ROOT:?}/flamegraph.svg"
+    if [[ "${#bench_files[@]}" -gt 1 ]]; then
+      output="${MISE_PROJECT_ROOT}/flamegraph-${target}.svg"
+    fi
+    printf '==> Profiling %s (%ss per benchmark): %s\n' "${target}" "${seconds}" "${output}"
+    cargo flamegraph --features test-utils --bench "${target}" --output "${output}" \
+      "${root_flag[@]+"${root_flag[@]}"}" -- --bench --profile-time "${seconds}" \
+      "${extra_args[@]+"${extra_args[@]}"}" || return $?
+  done
+}
+
+#######################################
 # Orchestrate a run: select targets, fail fast on unknown `--compare` baseline,
 # build criterion args, run (or smoke in `--mode test`), then compare.
 #
@@ -317,13 +417,19 @@ snapshot_baseline() {
 #   `2` if no bench file matches; otherwise the run's exit status
 #######################################
 main() {
-  # Raw `cargo clean` (or hand-typed `cargo bench` after one) can leave a
-  # stray real target/criterion; reconcile before measuring.
-  ensure_criterion_store
+  guard_flamegraph_conflicts || return $?
 
   if ! collect_bench_files; then
     return 2
   fi
+
+  if [[ "${usage_flamegraph:-false}" == "true" ]]; then
+    run_flamegraph
+    return $?
+  fi
+
+  # Reconcile the Criterion store before measuring.
+  ensure_criterion_store
 
   local count="${#bench_files[@]}"
 
@@ -396,6 +502,8 @@ main() {
     [[ "${usage_plot:-false}" == "true" ]] && model_cmd+=(--plot)
     "${model_cmd[@]}"
   fi
+
+  "${MISE_PROJECT_ROOT:?}/.mise/tasks/bench/report"
 }
 
 main "$@"

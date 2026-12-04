@@ -18,6 +18,11 @@ __MACOSX/
 
 # ------------------------- Fuzzing --------------------------- #
 /fuzz/target
+
+# ------------------------- Profiling ------------------------- #
+# `bench --flamegraph` output. Untracked SVGs would flip the next
+# measurement run's auto baseline name to `-dirty`.
+flamegraph*.svg
 /fuzz/artifacts
 
 # ---------------- Criterion Benchmark History ---------------- #

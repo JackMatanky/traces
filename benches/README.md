@@ -152,8 +152,8 @@ anyway, `mise run --force bench` bypasses freshness checks
 
 ### Post-Bench Analysis
 
-- **`bench:report`** (automatic): Runs after every bench via `depends_post`.
-  Prints a summary of which groups have results on disk.
+- **`bench:report`** (automatic): Runs after measurement.
+  It lists the groups with saved results.
 
 - **`bench:model`** (hidden): `mise run bench:model`.
   Fits linear, n·ln(n), and (with >=5 data points) combined
@@ -198,23 +198,22 @@ extrapolation is unreliable.
 
 ## Profiling
 
-Every benchmark file documents its flamegraph command. Example:
+Use the native flamegraph sampler from the bench task:
 
 ```bash
-cargo flamegraph --bench index_refresh -- --bench \
-  "WorkspaceIndex::refresh/no-op/1000"
+mise run bench -f index_refresh --flamegraph --sudo -- \
+  'WorkspaceIndex::refresh/no-op/1000'
 ```
 
-Prefer adding criterion's `--profile-time` when profiling: it runs each
-matched benchmark in a tight loop for N seconds doing no analysis and
-**storing no results** — cleaner flamegraphs, deterministic duration, and
-no writes to `target/criterion` or auto-baselines
-(book `02_user_guide/14_profiling.md`):
+On macOS, pass `--sudo` for DTrace. Omitting it fails fast with a hint.
+On Linux, omit it if your account can use `perf`.
+Use `--profile-time <seconds>` to change the default of five seconds per benchmark.
 
-```bash
-cargo flamegraph --bench index_refresh -- --bench \
-  "WorkspaceIndex::refresh/no-op/1000" --profile-time 5
-```
+For one target, open `flamegraph.svg` in a browser. For multiple targets, the task writes
+one `flamegraph-<target>.svg` per target. The files are in the project root.
+
+The task skips Criterion statistics, baselines, and the report in flamegraph mode.
+It rejects `--report`, `--compare`, `--model`, `--plot`, and modes other than `normal`.
 
 ## Adding New Benchmarks
 

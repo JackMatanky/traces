@@ -40,6 +40,10 @@ cargo-deny = "latest"
 # -- Benchmarking --
 # Top-level `[tools]` keeps `critcmp` on `PATH` for `bench --compare` tab-completion.
 "cargo:critcmp" = "latest"
+# CPU flamegraphs: `cargo flamegraph` (bench task `--flamegraph`) plus the
+# `inferno-*` stack renderers. Pinned to the project toolchain like the other
+# cargo tools; on macOS sampling uses dtrace (`--sudo`), on Linux `perf`.
+"cargo:flamegraph" = { version = "latest", install_env = { RUSTUP_TOOLCHAIN = "nightly-2026-10-01" } }
 
 # -- Verification (KVerus skills) --
 # Verus CLI. It needs the rustup toolchain 1.100.0. Verus picks that toolchain
