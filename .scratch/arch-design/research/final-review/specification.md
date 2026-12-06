@@ -1,4 +1,8 @@
-# Final specification
+# Final specification (historical)
+
+Superseded by [the current specification](../../spec.md). This file stays as
+a record of the review state. The ADR inventory now lives in the current
+specification.
 
 Baseline: `HEAD` `f2f5c219`. This file proposes. It changes no ticket, map,
 or ADR. Tags: [V] checked, [P] proposal.

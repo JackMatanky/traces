@@ -13,6 +13,7 @@
 
 - [ ] Report median, p95, peak memory, reopen behavior, and fresh-parse parity
       on identical workloads in None and Immediate.
-- [ ] This issue produces evidence only. The durability default stays
-      provisional and moves to the LSP recovery decision. It must not block the
-      CLI slice.
+- [x] A human named `Immediate` as the robustness candidate. The `ENOSPC`
+      probe shows that a `None` acknowledgment does not survive faults. The
+      benchmark evidence and a human decision set the default. It must not
+      block the CLI slice.

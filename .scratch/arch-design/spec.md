@@ -459,12 +459,13 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   after the bound, or a typed proof failure. The caller owns its failure
   action. The build phase enables each consumer behind a measured gate. No
   operation reports success from an unproven snapshot.
-- No replay journal now. `Durability::None` stays provisional. Ticket 27 found
-  that acknowledged `None` rows vanished on reopen after `ENOSPC` on the tested
-  stack. Ticket 36 adopts no journal now and defers both durability modes to the
-  LSP recovery gate. The adapter benchmark informs that gate and does not make
-  the choice. Add index replay only if it meets a target that the simpler paths
-  miss.
+- No replay journal now. `Immediate` is the robustness candidate for the
+  durability default. Ticket 27 found that acknowledged `None` rows vanished
+  on reopen after `ENOSPC` on the tested stack, so robustness rules out
+  treating `None` acknowledgment as durable. Ticket 36 adopts no journal now.
+  The adapter benchmark and restart recovery comparison report costs for both
+  modes. A human decision sets the default from that evidence. Add index
+  replay only if it meets a target that the simpler paths miss.
 
 ### Query core (ticket 29)
 
@@ -570,6 +571,27 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
 - Add update pointers to ADRs 0001 to 0008. Replace 0009. Supersede 0010 in
   part. Do not accept any ADR.
 
+| Record | Action | Source tickets |
+| --- | --- | --- |
+| 0001 Minijinja lazy interactive functions | Update pointer | 21, 31 |
+| 0002 Config trust and tracking | Update pointer | 22, 32 |
+| 0003 Index-based dialog selection | New ADR, unattended prompts, and pointer | 21, 33 |
+| 0004 CLI error presentation | New ADR, diagnostics, and pointer | 34 |
+| 0005 redb index and QueryOps | Update pointer | 24, 29 |
+| 0006 File class schemas | New ADR, class data and global layer, and pointer | 20 |
+| 0007 Field inheritance resolution | Update pointer | 20 |
+| 0008 Query source selection | Update pointer | 29 |
+| 0009 Index refresh, proposed | Replace with the store identity ADR | 25, 32 |
+| 0010 Filter date literals, proposed | Supersede in part | 19, 29 |
+| New: value model and relations | Draft | 18, 19 |
+| New: temporal frame and dialects | Draft | 21, 30 |
+| New: path capability | Draft | 32 |
+| New: workspace host | Draft | 33 |
+| New: crate topology | Draft | 35 |
+
+Ticket 39 needs no ADR. The "Index Fingerprint" glossary entry in
+`src/index/GLOSSARY.md` is stale. Glossary edits wait for the cutover.
+
 ## Testing Decisions
 
 - **Seam.** One acceptance seam for CLI behavior: Gherkin scenarios that spawn
@@ -672,11 +694,13 @@ work starts. A ticket must not invent a threshold.
 
 - Set `request_budget` and `admit_wait` before the first working slice.
   Measure wait latency apart from restart time. Set the restart target in the
-  LSP effort.
+  LSP effort. The harness uses the approved 500/250 ms profile. A human
+  decision sets the production values from the release-mode measurement.
 - Pin the missing-config `traces trust` behavior before it changes. Keep the
   approved exit 1 unless evidence of script dependence leads to a new decision.
-- Choose the durability default after the store-close benchmark and restart
-  recovery comparison. Until then, `None` stays provisional.
+- The durability default is open. The store-close benchmark and restart
+  recovery comparison produce the evidence. `Immediate` is the robustness
+  candidate and `None` keeps latency low. A human decision picks one.
 - Pass the closed-pipe, link-consistency, cache-repair and restored-mtime
   gates on a release build before the CLI split.
 - Recheck the schema boundary, class graph and data structures before final
@@ -699,9 +723,75 @@ work starts. A ticket must not invent a threshold.
   out before the vertical slice passes.
 - The first vertical slice crosses the host, one CLI command and its
   diagnostic exit path. `list` is a candidate, and `check` is not.
-- Two review notes need a fix when you start. The review `specification.md`
-  still says exit codes wait on a human decision. Ticket 34 already decided
-  them. The cycle order comment finding F1 edits source and belongs to a
-  ticket.
+- Two review notes need a fix when you start. The old review draft said exit
+  codes wait on a human decision. Ticket 34 already decided them. The cycle
+  order comment finding F1 edits source and belongs to a ticket.
 - The spec and the 39 decision tickets share one folder. Number the new build
   tickets in a separate folder to avoid a clash.
+
+### Delta list
+
+| Delta | Baseline | Target | Fixture | Method | Pass |
+| --- | --- | --- | --- | --- | --- |
+| Store close cost | not measured | measured | one vault, both modes | adapter benchmark | evidence for the human default decision |
+| LSP restart | not measured | harness records reopen and rebuild | large vault | interrupt refresh | the LSP effort sets the target |
+| Collation size | not measured | measured | binary with ICU | size report to the split gate | gap: no limit, ICU is the reference |
+| Descendant storage | not measured | direct edges first | shallow, deep, dense | peak memory, two generations | gap: no cutoff |
+| Admission waits | harness 500/250 ms approved | production values measured on a release build | representative vault | host harness | a human decision sets the defaults |
+| Cold-cache walk | 912 ms cold, 111 to 117 ms warm at 50k files | within staleness bound | 50k files | wall time | gap: no limit |
+| Parser exception count | unknown | counted | real vault | scan | gap: no limit |
+
+### Paper test of future change
+
+| Change | Owners touched | Contracts touched | Result |
+| --- | --- | --- | --- |
+| New consumer, for example a second host | host, one adapter | admission record, capability set | 2 owners, 2 contracts. No change to `query` or `schema`. |
+| New schema field kind | `field`, `schema`, one coercion rule | value model, relation module | 3 owners, 2 contracts. A new sort class touches the total sort order too. |
+| Replace the persistence adapter | `index` | store trait, freshness contract | 1 owner, 2 contracts. The racy rule and the epoch rule move with the adapter. |
+
+Findings: unknown-class handling sits in `SchemaService::matches` and in the
+planned binding rule, so put it in one place. The value-kind plug-in point has
+no current use and stays rejected. The descendant-storage gate covers the
+untested allocation risk.
+
+### Appendix A. Advisory body outline (ticket 38)
+
+- Schemas gain an advisory outline check for body sections. It matches
+  display names of headings.
+- Rules: an occurrence minimum, an optional maximum, an optional order list,
+  and optional nesting by depth or parent heading, not both.
+- The check parses fresh content. The stored heading facet and the index
+  format stay unchanged.
+- Matching: trim the name, compare with case sensitivity, skip headings in
+  quotes and lists, skip math-only headings, and treat an empty heading as a
+  candidate with an empty name.
+- Reports: a missing heading or parent reports at the note level. A duplicate,
+  a wrong order position or a wrong depth reports at the heading line.
+- Order rules cover only the named headings, one order list for each section
+  table. Composition across classes stays open.
+- A schema without the new rules behaves as before.
+- Out of scope: section contents, tasks or links, block rules, token budgets.
+- Open: the heading type home, cold and warm timing, and the test cases for
+  Setext, empty, math-only, quote and list headings.
+
+### Appendix B. Release handoff (ticket 39)
+
+- Pre-release ends at the first release tag. A registry release is not the
+  boundary, because the name `traces` belongs to another crates.io project.
+- One version key: `version` under `[package]`, or
+  `workspace.package.version` after the split. `release:check` reads it.
+- Bump rule for 0.x: a minor bump when the change table gains a row or the
+  format epoch changes, and a patch bump otherwise.
+- `release:check` fails on a pre-release or build part, a version not newer
+  than the newest `^v[0-9]+\.[0-9]+\.[0-9]+$` tag, a shallow clone, a missing
+  `.git` and a stale `Cargo.lock`. It prints the epoch change as information.
+- `release:tag` runs the check on a clean tree, creates the annotated tag
+  with `git-cliff` notes and prints the push command. It never pushes.
+- Install line: `cargo install --locked --git <repository> --tag vX.Y.Z`
+  with `traces` before the split and `traces-cli` after it. A local build
+  uses `--path .` before the split and `--path crates/traces-cli` after it.
+- Add `README.md` and a `LICENSE` file that match the manifest. The
+  `cargo package` command fails today without them.
+- Defer `cargo-semver-checks` until the first external dependent.
+- Prototypes in `research/39-prep/` are records, not repository code.
+- Advisory or deferred: ticket 38, ADR text, change-table rows, glossary.

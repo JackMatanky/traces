@@ -72,9 +72,11 @@ are unverified.
 The maintainer approved the wait policy and the last decision corrections.
 [The specification](../../spec.md) records the current contract and gates.
 The build ticket split carries the ledger check and the task-status BDD
-scenario. Keep `None` provisional until both the store-close benchmark and
-restart recovery inform the choice. Keep replay out unless simpler recovery
-misses the target. The CLI split stays last.
+scenario. [The specification](../../spec.md) records the current contract
+and gates. The harness wait profile is 500/250 ms. The durability default
+stays open until the store-close benchmark and restart recovery produce
+evidence and you decide. Keep replay out unless simpler recovery misses the
+target. The CLI split stays last.
 
 Independent review of the first draft found six gaps. All are resolved in
 text. The proof-scan gate still needs its measurement: request latency,
@@ -83,3 +85,28 @@ under pin pressure. That gate runs before the LSP target is set.
 
 Decision approval does not close the Wayfinder. Human sign-off is a
 separate step.
+
+## Remaining decisions
+
+The maintainer named robust options for the open calls. Evidence still
+decides the defaults.
+
+- Admission budgets: the harness profile is 500 ms from request receipt
+  and 250 ms shared by epoch and pin waits, recorded in issue 41. The
+  production values wait for the release-mode measurement and a decision.
+- Collation: ICU root collation with the document-key tie break is the
+  reference, recorded in issue 13. Issue 50 reports the binary size cost.
+  A limit or a replacement needs that report and a decision.
+- Durability: `Immediate` is the robustness candidate, recorded in issue
+  30 and the spec. The benchmark and restart comparison produce the
+  evidence. A human decision sets the default.
+- LSP restart target: deferred to the LSP effort with the recovery data
+  from issue 41.
+- Severity rule: resolved earlier. A reject-severity field violation exits
+  1. An outline warning alone exits 0.
+- Wayfinder sign-off: still open and reserved for the maintainer.
+
+The earlier wait and proof research notes are folded into the issues and
+the spec. They no longer exist as separate files. The old review draft
+[specification](specification.md) is a historical record. [The current
+specification](../../spec.md) is the only current contract.

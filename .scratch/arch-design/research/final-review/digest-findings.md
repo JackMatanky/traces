@@ -83,17 +83,6 @@ Decision supported: keep ICU collation for sort parity, measure size with the
 same fixture across the split, and let the human set the limit. This matches
 build issues 51 and 50. Build issue 13 stays measurement-only.
 
-Limits: no digest reports a notes-tool binary budget. The limit remains a
-human decision with two measurements.
-
-## Sign-off gaps
-
-- Resolved: the user confirmed the severity rule. A reject-severity field
-  violation exits 1. An outline warning alone exits 0. Recorded in the spec,
-  design ticket 34, and build issues 20 and 45.
-- Blocker: the two admission budget values block the first working slice.
-  They need a human decision in issue 41.
-- Gate, not a blocker: the collation size limit. Measure first, decide later.
-- No digest contradicts the seven applied repairs. The Wayfinder research and
-  the digest excerpts agree on severity as data, pinned reads, typed groups,
-  and measured size budgets.
+Limits: no digest reports a notes-tool binary budget. The measured size
+report and a human decision settle it. Sign-off tracking lives in
+[handoff](handoff.md).

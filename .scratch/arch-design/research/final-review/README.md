@@ -3,14 +3,18 @@
 Baseline `HEAD` `f2f5c219`. No implementation started. The ticket edits are
 in `../../issues/`.
 
+The current specification is [spec.md](../../spec.md). The
+[specification.md](specification.md) in this folder is a historical review
+record.
+
 ## Read in this order
 
-1. `handoff.md`: the decisions, the 12 gates and the sign-off request.
-2. `specification.md`: contract map, change ledger, ADR inventory, layer
-   order, delta list, paper test and appendices for tickets 38 and 39.
+1. [spec.md](../../spec.md): the current contract, gates and barriers.
+2. `handoff.md`: the decisions, the 12 gates and the sign-off request.
 3. `audit-table.md`: one row for each of tickets 01 to 39.
 4. `decisions.md`: each blocker and conflict decision with its evidence.
 5. `research-findings.md`: findings F1 to F10 with sources and limits.
+6. `specification.md` and `spec-review.md`: historical review records.
 
 ## Supporting evidence
 
