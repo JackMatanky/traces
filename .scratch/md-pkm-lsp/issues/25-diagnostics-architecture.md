@@ -47,7 +47,9 @@ diagnostics architecture:
 
 ## Decisions
 
-### Round 1 (locked 2026-10-15; reviewed by three parallel review passes, findings in research §10)
+### Round 1
+
+Decision date: 2026-10-15. Research §10 records three parallel review passes.
 
 1. **Scope (Q1-R)**: option B: push open docs + pull workspace with
    dirty-set/resultIds/refresh. Phase A is **document-level pull** (push only as
@@ -114,7 +116,10 @@ diagnostics architecture:
     to carry the timer/invalidation decision instead of deferring to a closed
     ticket.
 
-### Round 2 (locked 2026-10-15; conflict/perf/design reviews, findings in research §11)
+### Round 2
+
+Decision date: 2026-10-15. Research §11 records the conflict, performance,
+and design reviews.
 
 13. **Frontmatter Error (Q13-R2)**: keep 19's frontmatter-missing-delimiter
     Error; premises are corrected (MD041 Warning always fires, MD065 Warning on
@@ -199,3 +204,13 @@ is not a redb table).
   forbids diagnosing ambiguity). The cross-file-anchor suppression gains the
   symmetric **suppress-when-ambiguous** clause (no double-report against the
   ambiguous-candidates affordance).
+
+---
+
+**Amendment 2026-12-29 (publication and codes)**. Keep the push gate and the
+pull model. Debounce diagnostics, not publication. Publication follows host
+generations, so a generation change triggers a pull refresh. Diagnostic codes
+come from the shared schema
+([arch-design ticket 34](../../arch-design/tickets/34-error-and-diagnostic-architecture.md)),
+and proof timing follows `ProofGate`. Push stays the fallback for clients
+without pull.

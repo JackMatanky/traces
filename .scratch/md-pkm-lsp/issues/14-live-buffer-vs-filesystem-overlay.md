@@ -144,3 +144,12 @@ overlay layer's own `LinkResolver`.
   external example of the write-side hazard Traces' write path must avoid
   (amended 2026-10-21 by iwe/fileclass research,
   [tool-fileclass](../research/tool-fileclass.md) §7).
+
+---
+
+**Amendment 2026-12-29 (overlay owner)**. The LSP drops its separate overlay
+resolver. Unsaved facts stay in memory and the shared overlay path derives
+dirty, saved, and deleted states
+([arch-design ticket 33](../../arch-design/tickets/33-workspace-host-and-composition.md)).
+An unsaved new file keeps its URI spelling until a validated scan proves it.
+A ghost notice covers an external delete of an unknown buffer.

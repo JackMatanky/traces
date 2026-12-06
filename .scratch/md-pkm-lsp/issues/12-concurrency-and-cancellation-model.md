@@ -152,3 +152,12 @@ a targeted follow-up. This is not a concurrency decision; it is UX polish.
   retained. The blocking consequence (a long rename makes every subsequent
   request wait, breaking hover's own budget) is recorded with 41 as the
   structural fix point.
+
+---
+
+**Amendment 2026-12-29 (host-owned concurrency)**. Queue limits, admission,
+and outcome codes move to the shared host ([arch-design ticket 33](../../arch-design/tickets/33-workspace-host-and-composition.md)).
+The LSP crate maps host outcomes to protocol codes: `Busy`, `NotAdmitted`, and
+`Stale` in place of the old supersede-in-queue plan. Position requests select
+the exact document session and received version before queueing. They pin once
+and never repin. The 250 ms selection cap waits within the request deadline.

@@ -116,3 +116,15 @@ dry-run error detection).
 
 **Base protocol handling**: covered by `tower-lsp-server`'s `codec` module (see
 Crate above). Confirmed, not left open.
+
+---
+
+**Amendment 2026-12-29 (keep tower-lsp-server)**. The core build
+([arch-design ticket 33](../../arch-design/tickets/33-workspace-host-and-composition.md))
+owns a synchronous shared host with bounded admission. This ticket keeps
+`tower-lsp-server` and Tokio in the LSP crate. Async handlers submit work
+through the shared host admission path and await replies. They do not call
+`spawn_blocking` for each request. Dropping a reply future does not stop the
+synchronous work. The host owns cancellation, queue limits, and generation
+pins. A transport test must show queue saturation, cancellation, and shutdown
+behavior before implementation locks the bridge shape.

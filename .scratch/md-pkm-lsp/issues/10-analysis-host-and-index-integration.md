@@ -119,3 +119,13 @@ that scan: it memoizes results across edits, and it does not index or
 parallelize a scan's first execution. If that scan is what chokes at target
 vault scale, the fix is indexing/parallelizing it, evidenced with real numbers.
 That is ticket 33's job.
+
+---
+
+**Amendment 2026-12-29 (watching)**. Client-side `didChangeWatchedFiles` is
+out. A server-owned watcher feeds the core `ChangeSource` port
+([arch-design ticket 33](../../arch-design/tickets/33-workspace-host-and-composition.md)).
+Events are signals to revalidate, not proof of disk state. The host covers
+overflow, watcher failure, and missed events with scan admission and the
+freshness flag. Trust is rechecked at admission and before persistence. A
+nearer config never switches the root silently.

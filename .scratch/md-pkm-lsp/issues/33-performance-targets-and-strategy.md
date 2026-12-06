@@ -273,3 +273,14 @@ Markdown/PKM LSP does this.
   publishes per-request LSP latency: adopt an lsp-bench-shaped criterion suite
   (p50/p95 + RSS) before 33 accepts the rows; the 2MB@20k memory claim is
   equally unsupported and must be bench-reported.
+
+---
+
+**Amendment 2026-12-29 (restart targets)**. The startup table above stays.
+The core build now owns a restart harness
+([arch-design issue 53](../../arch-design/issues/53-prepare-restart-recovery-evidence.md)).
+This effort owns two LSP targets on a representative vault: first correct
+editor response, and full index recovery. Both durability modes are compared
+with validated reopen and rebuild. Replay enters only if both simpler paths
+miss a target and replay meets it. Wire that harness here instead of a bespoke
+reload probe. A new ticket records the target decision.

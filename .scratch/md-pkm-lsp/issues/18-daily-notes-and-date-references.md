@@ -104,3 +104,11 @@ ticket 24.
   and raises no diagnostic; hover is informational on `Unresolved`;
   prepareRename/rename **refuse with `Ok(null)` regardless of whether the target
   note exists** (a DailyDate reference is never renamable, existence or not).
+
+---
+
+**Amendment 2026-12-29 (midnight edge cases)**. Add two cases to the
+generation bump: wake after midnight across suspend, and a zone or timezone
+change. The host change-source signal triggers both
+([arch-design ticket 33](../../arch-design/tickets/33-workspace-host-and-composition.md)),
+not a bare timer. The ambient sample refreshes with the frame at admission.

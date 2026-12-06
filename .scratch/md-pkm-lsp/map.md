@@ -627,6 +627,7 @@ so later tickets should treat these as given rather than re-deriving them):
   lines = optional/deferred inputs.
   [Full research](research/22-template-intelligence.md) (637 lines, §0–§9).
 - [Research: occurrence-span persistence — `Spanned<T>` spans across the redb boundary](issues/40-research-spanned-occurrence-persistence.md)
+- [Set LSP restart targets](issues/42-set-lsp-restart-targets.md)
   — fired from note-parse ticket 04 after its span design (mandatory span +
   `serde(skip)` + "store-loaded spans decode 0..0" prose invariant) was
   withdrawn as a type-system lie. Two honest options verified with exact
@@ -887,11 +888,14 @@ so later tickets should treat these as given rather than re-deriving them):
 
 ## Out of scope
 
-*(none yet — nothing has been ruled beyond the destination so far.)*
+None yet.
 
 ---
 
-## Ticket index (for orientation only — the frontier is authoritative; query `.scratch/md-pkm-lsp/issues/` for open/unblocked/unclaimed tickets)
+## Ticket index
+
+Use this index for orientation only. Check `.scratch/md-pkm-lsp/issues/` for
+open, unblocked, and unclaimed tickets. That list is the frontier.
 
 ### Research (resolved during charting — see Decisions so far)
 

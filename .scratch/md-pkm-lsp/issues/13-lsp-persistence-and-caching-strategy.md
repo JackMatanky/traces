@@ -108,3 +108,12 @@ so treat every recorded number as a placeholder until it resolves.)*
 | Index model                 | In-memory mutable index                 | Editor buffer authoritative; redb write-behind for next-launch warm-start  |
 | didChange path              | Expand `RefreshPlan` with single-file constructor | Unified sync infrastructure for editor + future filesystem watcher         |
 | Debouncing                  | 50-100ms (provisional)                   | Matches rumdl; avoids redundant reparse during rapid typing; final tiers owned by ticket 25 (reconciled 2026-09-23) |
+
+---
+
+**Amendment 2026-12-29 (persistence boundary)**. `RefreshPlan` never routes
+buffer content to persistence. `redb` stores disk truth only. A saved snapshot
+may survive close until a validated scan proves sources and the base publishes
+atomically ([arch-design ticket 33](../../arch-design/tickets/33-workspace-host-and-composition.md)).
+A failed scan releases nothing. Ordinary reads never wait for proof. Only a
+proof-opting consumer waits, and the LSP has none today.
