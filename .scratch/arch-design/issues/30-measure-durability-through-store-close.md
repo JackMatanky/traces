@@ -16,8 +16,8 @@
       Report median, p95 and peak memory. Record the commit, fixture and
       command.
 - [ ] Test reopen and fresh-parse parity separately. Use the restart results
-      from [Prepare recovery](41-set-wait-budgets-and-prepare-recovery.md)
-      with the store-close results before the human chooses a default.
+      from [the restart harness](53-prepare-restart-recovery-evidence.md)
+      and the store-close results before the human chooses a default.
 - [ ] Keep `Immediate` as the candidate for durability. The fault probe shows
       that `None` can lose acknowledged rows. Do not block the CLI slice on
       the choice.

@@ -105,7 +105,7 @@ decides the defaults.
 - LSP restart targets: the LSP effort sets separate targets for the first
   correct response and full index recovery. Base both on editor needs on a
   representative vault. Compare validated reopen and rebuild with evidence from
-  issue 41. Consider replay only if both paths miss a target and replay meets
+  issue 53. Consider replay only if both paths miss a target and replay meets
   it. This replaces the single restart target before the first working slice
   in [the coverage decision][coverage].
 - Severity rule: resolved earlier. A reject-severity field violation exits

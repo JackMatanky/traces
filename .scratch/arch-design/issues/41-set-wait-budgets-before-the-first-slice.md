@@ -1,10 +1,9 @@
-# 41: Set wait budgets and prepare recovery
+# 41: Set wait budgets before the first slice
 
-**Status:** ready-for-human
+**Status:** ready-for-agent
 **Category:** enhancement
 
-**What to build:** Measure admission waits and prepare interrupted restart
-comparisons.
+**What to build:** Measure admission waits and set both production budgets.
 
 **Blocked by:**
 [Prepare runtime and proof boundaries](39-prepare-runtime-and-proof-boundaries.md),
@@ -23,10 +22,5 @@ comparisons.
       by phase and count useful admissions, `Busy` and `Stale`. Report
       execution time separately. The human sets both budgets after this run
       and before the first working slice.
-- [ ] Add and run a timed restart harness for both durability modes. Compare
-      validated reopen and rebuild after interruption. Time the first correct
-      response and full index recovery separately. Check fresh-parse parity.
-      The LSP effort sets both targets from editor needs on a representative
-      vault. Harness results alone do not pass the LSP restart gate.
 - [ ] Do not add replay or claim LSP acceptance. Do not wait for a durability
       default.

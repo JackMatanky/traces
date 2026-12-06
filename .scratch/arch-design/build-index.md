@@ -189,7 +189,7 @@ No issue starts LSP or MCP delivery.
   Design decisions:
   [28](tickets/28-live-buffer-and-persisted-index-consistency.md),
   [33](tickets/33-workspace-host-and-composition.md).
-- [41: Set wait budgets and prepare recovery](issues/41-set-wait-budgets-and-prepare-recovery.md).
+- [41: Set wait budgets before the first slice](issues/41-set-wait-budgets-before-the-first-slice.md).
   Design decisions:
   [28](tickets/28-live-buffer-and-persisted-index-consistency.md),
   [33](tickets/33-workspace-host-and-composition.md),
@@ -248,6 +248,7 @@ No issue starts LSP or MCP delivery.
   [36](tickets/36-reconcile-decisions-and-audit-coverage.md),
   [37](tickets/37-schema-internals-simplification.md).
 - [52: Align help migration docs and vocabulary](issues/52-align-help-migration-docs-and-vocabulary.md).
+- [53: Prepare restart recovery evidence](issues/53-prepare-restart-recovery-evidence.md).
   Design decisions:
   [16](tickets/16-grilling-compatibility-envelope.md),
   [35](tickets/35-crate-topology-and-public-surface.md),
@@ -306,7 +307,8 @@ Research-only, advisory, and deferred decisions are not build scope. The
 | Workspace host and admission (22, 28, 33) | 38 | atomic admission, queue invariants |
 | Runtime shell and ProofGate (28, 33, 36) | 39 | typed proof outcomes |
 | Overlay derivation (28, 33) | 40 | deterministic overlay tests |
-| Wait budgets, restart harness (28, 33, 36) | 41 | production budget decision, timed harness results |
+| Wait budgets (28, 33, 36) | 41 | production budget decision |
+| Restart harness (36) | 53 | timed restart results, LSP restart evidence |
 | Vertical slice, list (33–36) | 42 | smallest list path through host |
 | Table and task through host (16, 29, 34) | 43 | parity, frozen machine output |
 | Templates through host (20, 31, 33) | 44 | checked operation parity |

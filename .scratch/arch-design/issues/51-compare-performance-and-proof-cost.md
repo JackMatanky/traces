@@ -12,7 +12,7 @@ before the split.
 - [Define relations and ordering](13-define-relations-and-ordering.md)
 - [Measure durability through store close](30-measure-durability-through-store-close.md)
 - [Test generation parity and measure descendants](37-test-generation-parity-and-measure-descendants.md)
-- [Set wait budgets and prepare recovery](41-set-wait-budgets-and-prepare-recovery.md)
+- [Set wait budgets and prepare recovery](41-set-wait-budgets-before-the-first-slice.md)
 - [Run release-build compatibility gates](48-run-release-build-compatibility-gates.md)
 
 ## Acceptance criteria

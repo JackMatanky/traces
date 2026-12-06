@@ -11,7 +11,7 @@ before the CLI split.
 - [Handle closed pipes at the output boundary](06-handle-closed-pipes-at-the-output-boundary.md)
 - [Unify query planning and predicates](31-unify-query-planning-and-predicates.md)
 - [Admit requests through the workspace host](38-admit-requests-through-the-workspace-host.md)
-- [Set wait budgets and prepare recovery](41-set-wait-budgets-and-prepare-recovery.md)
+- [Set wait budgets and prepare recovery](41-set-wait-budgets-before-the-first-slice.md)
 
 ## Acceptance criteria
 
