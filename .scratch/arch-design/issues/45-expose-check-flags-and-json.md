@@ -20,5 +20,6 @@ all files of that kind.
       outlines, template dry runs, and JSON exits.
 - [ ] Pin JSON ordering and every exit class.
 - [ ] Field rejects exit 1. Outline problems warn. The two severities stay
+      distinct in one report. Confirmed: an outline warning alone exits 0.
       separate.
 - [ ] No outline means no heading scan. A broken schema exits 2.

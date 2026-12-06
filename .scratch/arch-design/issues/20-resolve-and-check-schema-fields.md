@@ -16,5 +16,7 @@ precedence.
       class precedence.
 - [ ] Name the outcome when no layer resolves.
 - [ ] Field rejects keep the exit-1 mapping. The outline check stays advisory.
+      Confirmed: an outline warning alone exits 0. Cover the four severity
+      combinations: field reject, outline warn, both, and clean.
       The two severities stay separate.
 - [ ] A broken schema gives a stable code. Schema-free queries still run.

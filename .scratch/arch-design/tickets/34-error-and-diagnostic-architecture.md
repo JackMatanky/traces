@@ -287,8 +287,10 @@ Status: approved by the user. Nothing shipped, so no migration applies.
   pass checks frontmatter against the resolved fields (ticket 20). The second
   pass checks the body outline (ticket 38). It runs only when the resolved
   schema defines outline entries. The caller feeds fresh heading facts to the
-  checker. Both passes are advisory. They share the envelope, codes and exit
-  rules.
+  checker. Both passes are advisory in the schema. They share the envelope,
+  codes and exit
+  rules. Confirmed severity rule: a reject-severity field violation maps to
+  exit 1. An outline warning alone keeps exit 0.
 - `--schema` loads each schema file and reports its diagnostics. A broken
   schema exits 2. A warning alone exits 0.
 - `--template` runs a static check and then a dry run. The static check is

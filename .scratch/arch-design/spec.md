@@ -514,7 +514,8 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   one envelope, one JSON report and one exit mapping.
 - `--note` checks frontmatter against the resolved fields. It then checks the
   body outline when the resolved schema defines outline entries. A note with
-  no outline entries triggers no body parse.
+  no outline entries triggers no body parse. Confirmed severity rule: a
+  reject-severity field violation exits 1. An outline warning alone exits 0.
 - `traces check` also takes `--staged` and `--before` with `--after`. Each
   side carries a path and content. This is the `check_note(before, after)`
   contract of ticket 20. Git stays optional.
