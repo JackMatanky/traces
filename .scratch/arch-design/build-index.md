@@ -306,7 +306,7 @@ Research-only, advisory, and deferred decisions are not build scope. The
 | Workspace host and admission (22, 28, 33) | 38 | atomic admission, queue invariants |
 | Runtime shell and ProofGate (28, 33, 36) | 39 | typed proof outcomes |
 | Overlay derivation (28, 33) | 40 | deterministic overlay tests |
-| Wait budgets, restart harness (28, 33, 36) | 41 | budgets set, harness results |
+| Wait budgets, restart harness (28, 33, 36) | 41 | production budget decision, timed harness results |
 | Vertical slice, list (33–36) | 42 | smallest list path through host |
 | Table and task through host (16, 29, 34) | 43 | parity, frozen machine output |
 | Templates through host (20, 31, 33) | 44 | checked operation parity |
@@ -319,12 +319,11 @@ Research-only, advisory, and deferred decisions are not build scope. The
 | Performance and proof comparison (26, 30, 35–37) | 51 | limits owned, parity checks |
 | Docs, help, glossary (16, 35, 36, 39) | 52 | migrations against ledger |
 
-Deferred to the LSP effort: restart target, watcher delivery, live-editor
-wiring, proof scheduling and installation. Deferred to the MCP effort:
-file-operation recovery, multi-note write guards. Advisory and not build
-scope: ADR acceptance (human), the durability default choice (human, LSP
-gate), admission budget values (human, issue 41), glossary text before
-cutover.
+The LSP effort owns both restart targets, watcher delivery, live-editor
+wiring, proof scheduling and installation. The MCP effort owns file-operation
+recovery and multi-note write guards. Issue 41 needs a human decision on
+production admission budgets before the first working slice. ADR acceptance
+and the durability default remain separate human decisions.
 
 ## Scope and review notes
 

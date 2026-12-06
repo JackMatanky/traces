@@ -23,9 +23,9 @@ includes, and queries on the pinned generation.
       descendant queries. Run them on shallow, deep and dense graphs. Measure
       direct edges apart from descendant storage. Include peak memory with
       two live generations.
-- [ ] Compare dense adjacency and bit vectors against the same baseline.
-      Change one variable at a time. Record the commit, fixtures, commands
-      and results.
-- [ ] Keep direct edges unless the benchmark shows a benefit on the target
-      workload and parity tests pass. Record the cutoff before any storage
-      change. The storage change is optional.
+- [ ] Use CSR and `bit-vec` as the baseline. Compare dense adjacency with
+      CSR without changing descendant storage. Measure `bit-vec` removal
+      in a separate build. Record the commit, fixtures, commands and results.
+- [ ] Keep the baseline unless a candidate meets an agreed cutoff on the
+      target workload and passes parity tests. Record the cutoff before any
+      storage change. The storage change is optional.

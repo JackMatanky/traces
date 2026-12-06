@@ -231,6 +231,7 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
 | Duplicate select links warn with `schema.select.duplicate` | Addition | 20, 37 | schema | schema |
 | A broken schema fails class queries, and `check` exits 2 | Frozen exception on `check` | 20, 34 | schema, CLI | schema |
 | `traces check` gains `--schema` and `--template` | Addition | 34 | CLI | schema, template |
+| `traces check --note` adds advisory outline checks when the schema defines an outline | Addition | 34, 38 | CLI, schema | schema |
 | Diagnostics carry stable codes and locations | Migratable | 34 | diag | process |
 | Root-only trust grants and `MissingBaseline` go | Frozen exception (trust gate) | 22 | config | trust |
 | `traces index` prints a replacement notice, then the failure on error | Migratable (asserted wording) | 25, 34 | index | index |

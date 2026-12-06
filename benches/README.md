@@ -2,7 +2,7 @@
 
 Performance benchmarks for `traces`, measuring CPU cost of parsing,
 indexing, querying, sorting, hashing, and template rendering across
-workspace sizes from 50 to 20,000 notes.
+workspace sizes from 50 to 20,000 notes. Sort stress tests reach 40,000 rows.
 
 ## Quick Start
 
@@ -68,21 +68,19 @@ memorable name instead (e.g. `-r position-refactor`).
 
 ## Size Sweep
 
-All workspace-scale benchmarks use `WORKSPACE_FILE_COUNTS`:
+The shared workspace sweep, `WORKSPACE_FILE_COUNTS`, uses six sizes:
 
 ```text
-50, 200, 1_000, 5_000, 20_000
+50, 200, 1_000, 5_000, 10_000, 20_000
 ```
 
-Five log-spaced points spanning 50 to 20,000 notes with a steady 4x to 5x ratio.
-The 50-point captures small personal wikis; 200 is the transition point; 1K is
-the standard vault; 5K is a large vault; and the 20K anchor keeps extrapolation
-to 50K/100K within reliable range.
+Individual benchmarks can use a different sweep. Treat predictions beyond
+20,000 notes as extrapolations, not measurements.
 
 Sort stress benchmarks (`query_sort.rs`) sweep:
 
 ```text
-1_000, 5_000, 20_000, 40_000
+1_000, 2_000, 5_000, 10_000, 20_000, 40_000
 ```
 
 ## Benchmark Files
@@ -207,13 +205,15 @@ mise run bench -f index_refresh --flamegraph --sudo -- \
 
 On macOS, pass `--sudo` for DTrace. Omitting it fails fast with a hint.
 On Linux, omit it if your account can use `perf`.
-Use `--profile-time <seconds>` to change the default of five seconds per benchmark.
+Use `--profile-time <seconds>` to change the five-second default per benchmark.
 
-For one target, open `flamegraph.svg` in a browser. For multiple targets, the task writes
-one `flamegraph-<target>.svg` per target. The files are in the project root.
+For one target, open `flamegraph.svg` in a browser. For multiple targets,
+the task writes one `flamegraph-<target>.svg` per target. The files are in
+the project root.
 
-The task skips Criterion statistics, baselines, and the report in flamegraph mode.
-It rejects `--report`, `--compare`, `--model`, `--plot`, and modes other than `normal`.
+Flamegraph mode skips Criterion statistics, baselines, and the report.
+It rejects `--report`, `--compare`, `--model`, `--plot`, and modes other
+than `normal`.
 
 ## Adding New Benchmarks
 

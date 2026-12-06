@@ -24,7 +24,8 @@ invalid invocation and the new `check` paths. E4 three parser exceptions
 eager schema loading, admission wait then `Busy`, wall-clock racy rule, total
 sort order, duplicate select warning, coarse membership, install lines per
 tag, week-start rule and `filename_date` default `prefix`. A1 to A9 approved
-as recommended. `traces check` gains `--schema` and `--template`.
+as recommended. See the [current spec](../../spec.md) for the `traces check`
+flags.
 
 ## Implementation gates
 
@@ -35,7 +36,7 @@ as recommended. `traces check` gains `--schema` and `--template`.
 | MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep writes off |
 | Link consistency, closed pipe, cache repair, restored mtime | `traces-cli`, `index` | release build | 3001-note vault, 156 KB output. Baseline: `table` piped to `head -c 1` exits 134 | exit by rule, no panic text, one notice | fix before the CLI split |
 | Collation size and CLI split boundary | CLI | release builds before and after the split | ICU and simpler comparator | compare release size, sort time and exact output | keep ICU unless the simpler option saves enough and preserves output or the maintainer approves an exception |
-| Template parity and descendant storage | `template`, `schema` | generation-parity work | shallow, deep, dense | parity, memory. Cutoff missing | keep dense adjacency |
+| Template parity and descendant storage | `template`, `schema` | generation-parity work | shallow, deep, dense | parity, memory. Cutoff missing | keep CSR and `bit-vec` unless the measurements and parity tests support a change |
 | Request wait budgets | host | admission record and monotonic clock | representative vault and fake-clock contention schedule | set both budgets. Check queue, epoch, pin and position outcomes without a reset | adjust the wait policy before the first working slice |
 | Cold-cache walk cost | `index` | racy rule | 50k files | wall time reported. Rust walk baseline 912 ms cold, 111 to 117 ms warm | revisit two-tier freshness |
 | Parser exception count (E4) | `note` | real vault | your vault | count of affected values reported | reclassify the exception |
@@ -72,8 +73,7 @@ are unverified.
 The maintainer approved the wait policy and the last decision corrections.
 [The specification](../../spec.md) records the current contract and gates.
 The build ticket split carries the ledger check and the task-status BDD
-scenario. [The specification](../../spec.md) records the current contract
-and gates. The harness wait profile is 500/250 ms. The durability default
+scenario. The harness wait profile is 500/250 ms. The durability default
 stays open until the store-close benchmark and restart recovery produce
 evidence and you decide. Keep replay out unless simpler recovery misses the
 target. The CLI split stays last.
@@ -106,7 +106,8 @@ decides the defaults.
   correct response and full index recovery. Base both on editor needs on a
   representative vault. Compare validated reopen and rebuild with evidence from
   issue 41. Consider replay only if both paths miss a target and replay meets
-  it.
+  it. This replaces the single restart target before the first working slice
+  in [the coverage decision][coverage].
 - Severity rule: resolved earlier. A reject-severity field violation exits
   1. An outline warning alone exits 0.
 - Wayfinder sign-off: still open and reserved for the maintainer.
@@ -115,3 +116,5 @@ The earlier wait and proof research notes are folded into the issues and
 the spec. They no longer exist as separate files. The old review draft
 [specification](specification.md) is a historical record. [The current
 specification](../../spec.md) is the only current contract.
+
+[coverage]: ../../tickets/36-reconcile-decisions-and-audit-coverage.md#lsp-and-mcp-recovery-gates
