@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+GRAPH_NODES_GAP = "graph node metrics:"
+
 
 # ---------------------------------------------------------------------------
 # Base Schema Model

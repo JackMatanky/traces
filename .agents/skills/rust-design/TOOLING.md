@@ -25,6 +25,8 @@ Follow this three-tier capability ladder across diverse host environments:
 
 | Tool | Capability & Invocation | Evidence & Limit |
 | :--- | :--- | :--- |
+| `tokei` | `measure.py` runs `tokei --files --hidden --types Rust --output json --no-ignore --exclude target --exclude '**/.*/**'` | Rust file inventory, SLoC, and total comment lines. Includes hidden Rust files but excludes files in hidden directories and `target`. |
+| `ripgrep` | `measure.py` runs `rg --json` over the exact Tokei paths | Counts line documentation and estimates resilience indicators. An unavailable or failed scan records a gap. Tokei measurements remain available. |
 | `codegraph` | `codegraph status -j`, `codegraph files -j --filter <path>` | Whole-crate node/edge density and per-file symbol counts via SQLite AST. |
 | `rustgraph` | `rustgraph structure --json` | AST-aware code navigation fallback when `codegraph` is unavailable. |
 | `cargo-public-api` | `cargo public-api` / `cargo public-api --diff-git-checkouts <base> <head>` | Mathematical count of public API surface (IKL); automated breaking-change diff. |
@@ -33,6 +35,8 @@ Follow this three-tier capability ladder across diverse host environments:
 | `messrust` | `messrust` | Advisory maintainability hotspots and tangled responsibilities. |
 | `jscpd` | `jscpd --format rust --reporters console <paths>` | Token-clone sites and duplicate token clusters. A clone is a lead, not repeated policy. |
 | `cargo tree` | `cargo tree`, `cargo tree -d` | Built-in Cargo dependency hierarchies and duplicate crate resolution. |
+
+The channel estimate counts textual matches, including matches in comments and strings. The panic estimate skips lines that start with a comment marker. It stops at the first textual `#[cfg(test)]` marker in each file. These estimates do not replace review of Rust code.
 
 Before anything else, resolve external crate semantics through authoritative crate documentation (local documentation tools or `docs.rs`) rather than recalled memory or guessing from source.
 

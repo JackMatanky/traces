@@ -25,6 +25,18 @@ class AnalysisToolSpec:
 # Central Architectural Analysis Tools Registry
 # ---------------------------------------------------------------------------
 ANALYSIS_TOOL_CATALOG: dict[str, AnalysisToolSpec] = {
+    "rg": AnalysisToolSpec(
+        key="rg",
+        command="rg",
+        install_hint="brew install ripgrep / cargo install ripgrep",
+        default_evidence_name="ripgrep",
+    ),
+    "tokei": AnalysisToolSpec(
+        key="tokei",
+        command="tokei",
+        install_hint="brew install tokei / cargo install tokei / mise x tokei --",
+        default_evidence_name="tokei",
+    ),
     "codegraph": AnalysisToolSpec(
         key="codegraph",
         command="codegraph",

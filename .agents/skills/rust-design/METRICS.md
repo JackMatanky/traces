@@ -74,9 +74,11 @@ Evaluate what disappeared from the parent when extracting the child:
 
 ## 4. Anti-Gaming Guardrails (SSOT)
 
-Size metrics must measure **Source Lines of Code (SLoC)**: non-comment, non-blank Rust lines.
+Size metrics must measure **Source Lines of Code (SLoC)**: non-comment, non-blank Rust lines. `measure.py` derives these counts from [tokei](https://github.com/xampprocky/tokei), which gives lexical comment classification per file.
 
 - **Comment Preservation Rule:** Stripping, deleting, or compressing doc comments (`///`, `//!`), inline explanations, or rustdoc examples to artificially reduce line counts is strictly prohibited. Any proposal that decreases comment-to-code ratios without justification fails verification.
+- **Comment Counts:** Tokei counts comment lines, including block documentation. Ripgrep counts `///` and `//!` lines after indentation. It does not recognize block documentation or distinguish comments from Rust strings.
+- **Comparison:** Review the source diff when total comment lines or comments per SLoC decrease. Equal counts do not prove that documentation was preserved. Missing measurements appear as `not measured`.
 - **Semantic Deletion Dividend:** Evaluates removal of architectural complexity (dead types, obsolete traits, collapsed wrappers, unused dependencies), not explanatory prose.
 - **Isolated Semantic Gauges:** Never combine indicators into an aggregate score. Treat indicators in isolation.
 

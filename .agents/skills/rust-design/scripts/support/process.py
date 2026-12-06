@@ -69,7 +69,7 @@ def run_process(
         )
     except Exception as err:
         return ProcessExecutionResult(
-            exit_code=1,
+            exit_code=126,
             stdout="",
             stderr=f"Subprocess start failed: {err}",
             timed_out=False,

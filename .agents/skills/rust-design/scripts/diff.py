@@ -25,7 +25,7 @@ import pathlib
 import sys
 from typing import NamedTuple
 
-from support import catalog, io, models
+from support import catalog, io, models, size
 
 
 class ArchitecturalMetricSpec(NamedTuple):
@@ -34,7 +34,7 @@ class ArchitecturalMetricSpec(NamedTuple):
     label: str
     attribute_name: str
     evidence_source: str
-    fallback_attribute: str | None = None
+    source_gap: str | None = None
 
 
 # Central table formatting schema linked to BaselineMetrics attributes
@@ -42,12 +42,19 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
     ArchitecturalMetricSpec(
         label="Source Lines of Code (SLoC)",
         attribute_name="total_sloc",
+        source_gap=size.TOKEI_GAP,
         evidence_source="rust_design/measure",
     ),
     ArchitecturalMetricSpec(
         label="Doc Comment Lines (Anti-Gaming)",
         attribute_name="total_doc_comments",
-        fallback_attribute="total_comment_lines",
+        source_gap=size.RG_GAP,
+        evidence_source="rust_design/measure",
+    ),
+    ArchitecturalMetricSpec(
+        label="Total Comment Lines",
+        attribute_name="total_comment_lines",
+        source_gap=size.TOKEI_GAP,
         evidence_source="rust_design/measure",
     ),
     ArchitecturalMetricSpec(
@@ -101,6 +108,12 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
         ),
     ),
     ArchitecturalMetricSpec(
+        label="Graph Node Count",
+        attribute_name="graph_nodes_count",
+        source_gap=models.GRAPH_NODES_GAP,
+        evidence_source="codegraph / rustgraph / lexical fallback",
+    ),
+    ArchitecturalMetricSpec(
         label="Graph Edge Density (Coupling)",
         attribute_name="graph_edges_count",
         evidence_source=(
@@ -111,21 +124,25 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
     ArchitecturalMetricSpec(
         label="Max File SLoC (God-Module Risk)",
         attribute_name="max_file_sloc",
+        source_gap=size.TOKEI_GAP,
         evidence_source="rust_design/measure",
     ),
     ArchitecturalMetricSpec(
         label="Module / File Count",
         attribute_name="module_count",
+        source_gap=size.TOKEI_GAP,
         evidence_source="rust_design/measure",
     ),
     ArchitecturalMetricSpec(
         label="Unbounded Channels / Queues",
         attribute_name="unbounded_channels_count",
+        source_gap=size.RG_GAP,
         evidence_source="rust_design/measure",
     ),
     ArchitecturalMetricSpec(
         label="Non-Test Unwraps / Panics",
         attribute_name="non_test_unwraps_count",
+        source_gap=size.RG_GAP,
         evidence_source="rust_design/measure",
     ),
 )
@@ -167,25 +184,48 @@ def calculate_metric_delta(
     return f"{sign_prefix}{delta}", pct_str
 
 
+def metric_value(
+    metrics: models.BaselineMetrics,
+    gaps: list[str],
+    attribute: str,
+    source_gap: str | None,
+) -> int | float | str:
+    """Distinguish a missing source measurement from a measured zero."""
+    if source_gap and (
+        attribute not in metrics.model_fields_set
+        or any(gap.startswith(source_gap) for gap in gaps)
+        or (
+            source_gap == size.RG_GAP
+            and any(gap.startswith(size.TOKEI_GAP) for gap in gaps)
+        )
+    ):
+        return "not measured"
+    return getattr(metrics, attribute)
+
+
 def format_markdown_diff_row(
     spec: ArchitecturalMetricSpec,
     baseline_metrics: models.BaselineMetrics,
     final_metrics: models.BaselineMetrics,
+    baseline_gaps: list[str] | None = None,
+    final_gaps: list[str] | None = None,
 ) -> str:
     """Format a single Markdown table row comparing two metric values."""
-    b_val: int | float = getattr(baseline_metrics, spec.attribute_name, 0)
-    f_val: int | float = getattr(final_metrics, spec.attribute_name, 0)
-
-    # Use fallback attribute if primary attribute is 0 (backward compatibility)
-    if b_val == 0 and spec.fallback_attribute:
-        b_val = getattr(baseline_metrics, spec.fallback_attribute, 0)
-    if f_val == 0 and spec.fallback_attribute:
-        f_val = getattr(final_metrics, spec.fallback_attribute, 0)
-
-    delta_str, pct_str = calculate_metric_delta(b_val, f_val)
-    delta_cell: str = (
-        f"{delta_str} ({pct_str})" if pct_str != "N/A" else f"{delta_str}"
+    b_val = metric_value(
+        baseline_metrics,
+        baseline_gaps or [],
+        spec.attribute_name,
+        spec.source_gap,
     )
+    f_val = metric_value(
+        final_metrics, final_gaps or [], spec.attribute_name, spec.source_gap
+    )
+    delta_cell = "N/A"
+    if not isinstance(b_val, str) and not isinstance(f_val, str):
+        delta_str, pct_str = calculate_metric_delta(b_val, f_val)
+        delta_cell = (
+            delta_str if pct_str == "N/A" else f"{delta_str} ({pct_str})"
+        )
     return (
         f"| {spec.label} | {b_val} | {f_val} | {delta_cell} | "
         f"{spec.evidence_source} |"
@@ -202,7 +242,31 @@ def generate_diff_table(
 
     rows: list[str] = [DIFF_TABLE_HEADER]
     for spec in DIFF_METRIC_SCHEMA:
-        rows.append(format_markdown_diff_row(spec, base_m, final_m))
+        rows.append(
+            format_markdown_diff_row(
+                spec, base_m, final_m, base_report.gaps, final_report.gaps
+            )
+        )
+
+    base_comments = metric_value(
+        base_m, base_report.gaps, "total_comment_lines", size.TOKEI_GAP
+    )
+    final_comments = metric_value(
+        final_m, final_report.gaps, "total_comment_lines", size.TOKEI_GAP
+    )
+    if isinstance(base_comments, int) and isinstance(final_comments, int):
+        ratio_dropped = (
+            base_m.total_sloc > 0
+            and final_m.total_sloc > 0
+            and final_comments * base_m.total_sloc
+            < base_comments * final_m.total_sloc
+        )
+        if final_comments < base_comments or ratio_dropped:
+            rows.extend([
+                "",
+                "Review comment preservation: total comment lines "
+                "or comments per SLoC decreased.",
+            ])
 
     return "\n".join(rows)
 
@@ -214,9 +278,10 @@ def generate_scoreboard_table(
     rows: list[str] = [SCOREBOARD_TABLE_HEADER]
     for label, report in reports:
         m = report.baseline_metrics
-        doc_count = m.total_doc_comments or m.total_comment_lines
+        sloc = metric_value(m, report.gaps, "total_sloc", size.TOKEI_GAP)
+        docs = metric_value(m, report.gaps, "total_doc_comments", size.RG_GAP)
         rows.append(
-            f"| {label} | {m.total_sloc} | {doc_count} | "
+            f"| {label} | {sloc} | {docs} | "
             f"{m.elevated_crap_functions_count} | {m.public_api_item_count} | "
             f"{m.graph_edges_count} | Passed | observed |"
         )

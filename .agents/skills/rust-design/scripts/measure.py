@@ -24,7 +24,7 @@ import re
 import sys
 from typing import Any
 
-from support import environment, fs_scanner, io, models, prober
+from support import environment, io, models, prober, size
 
 # ---------------------------------------------------------------------------
 # Metric Thresholds & Sampling Limits
@@ -85,7 +85,7 @@ def gather_graph_topology(
     mise_detected: bool,
     probe_tools: dict[str, models.ToolProbeStatus],
     file_map: dict[str, models.FileMetrics],
-    fallback_files: list[models.FileMetrics],
+    fallback_files: list[models.FileMetrics] | None,
 ) -> tuple[int, int, list[str]]:
     """Collect graph node/edge counts and per-file symbol counts."""
     graph_nodes: int = 0
@@ -151,6 +151,10 @@ def gather_graph_topology(
                 graph_nodes = len(rg_data.get("items", []))
             except Exception:
                 gaps.append("Failed to parse rustgraph structure JSON")
+    elif fallback_files is None:
+        gaps.append(
+            f"{models.GRAPH_NODES_GAP} no graph tool or Rust file inventory"
+        )
     else:
         # Lexical symbol extraction fallback
         fallback_count = extract_lexical_fallback_symbols(fallback_files)
@@ -389,18 +393,19 @@ def gather_metrics(
 
     crate_ctx = environment.resolve_target_crate(target_p, workspace_root)
 
-    scan_res: fs_scanner.SourceTreeScanResult = (
-        fs_scanner.scan_rust_source_tree(target_p)
-    )
-    file_map: dict[str, models.FileMetrics] = {
-        f.path: f for f in scan_res.files
-    }
-
     probe_tools: dict[str, models.ToolProbeStatus] = (
         prober.probe_all_registered_tools(workspace_root, env.mise_detected)
     )
 
-    all_gaps: list[str] = []
+    measured_files, size_gaps = size.measure_source(
+        target_p, workspace_root, env.mise_detected, probe_tools
+    )
+    file_map: dict[str, models.FileMetrics] = {
+        f.path: f for f in measured_files
+    }
+
+    all_gaps: list[str] = list(size_gaps)
+    inventory_missing = any(gap.startswith(size.TOKEI_GAP) for gap in size_gaps)
 
     graph_nodes, graph_edges, topo_gaps = gather_graph_topology(
         target_p,
@@ -408,7 +413,7 @@ def gather_metrics(
         env.mise_detected,
         probe_tools,
         file_map,
-        scan_res.files,
+        None if inventory_missing else measured_files,
     )
     all_gaps.extend(topo_gaps)
 
@@ -456,12 +461,13 @@ def gather_metrics(
         if c.crap_score > CRAP_EVALUATION_THRESHOLDS["high"]
     )
 
+    total_sloc = sum(f.sloc for f in measured_files)
     baseline_metrics = models.BaselineMetrics(
-        total_sloc=scan_res.total_sloc,
-        total_comment_lines=scan_res.total_comments,
-        total_doc_comments=scan_res.total_doc_comments,
+        total_sloc=total_sloc,
+        total_comment_lines=sum(f.comment_lines for f in measured_files),
+        total_doc_comments=sum(f.doc_comment_lines for f in measured_files),
         public_api_item_count=public_api.item_count,
-        module_count=len(scan_res.files),
+        module_count=len(measured_files),
         cyclic_dependencies_count=len(dep_summary.cycles),
         elevated_crap_functions_count=elevated_crap_count,
         high_crap_functions_count=high_crap_count,
@@ -469,9 +475,13 @@ def gather_metrics(
         duplicate_dependencies_count=len(duplicate_deps),
         graph_nodes_count=graph_nodes,
         graph_edges_count=graph_edges,
-        max_file_sloc=scan_res.max_file_sloc,
-        unbounded_channels_count=scan_res.total_unbounded_channels,
-        non_test_unwraps_count=scan_res.total_non_test_unwraps,
+        max_file_sloc=max((f.sloc for f in measured_files), default=0),
+        unbounded_channels_count=sum(
+            f.unbounded_channels for f in measured_files
+        ),
+        non_test_unwraps_count=sum(
+            f.non_test_unwraps for f in measured_files
+        ),
     )
 
     return models.ArchitecturalBaselineReport(
@@ -481,7 +491,7 @@ def gather_metrics(
             crate=crate_ctx.crate_name,
         ),
         baseline_metrics=baseline_metrics,
-        files=scan_res.files,
+        files=measured_files,
         public_api=public_api,
         dependencies_summary=dep_summary,
         crap_risks=crap_risks[: COLLECTION_SAMPLE_LIMITS["crap"]],

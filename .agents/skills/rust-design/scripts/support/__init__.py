@@ -8,28 +8,24 @@ from __future__ import annotations
 
 from . import (
     catalog,
-    comments,
     environment,
-    fs_scanner,
     io,
     models,
-    parser,
     prober,
     process,
     report_io,
     runner,
+    size,
 )
 
 __all__: list[str] = [
     "catalog",
-    "comments",
     "environment",
-    "fs_scanner",
     "io",
     "models",
-    "parser",
     "process",
     "prober",
     "report_io",
     "runner",
+    "size",
 ]
