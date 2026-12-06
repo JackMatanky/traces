@@ -19,5 +19,11 @@ before the split.
 
 - [ ] Inspect flamegraphs for hot-path changes. Check proof changes on the same
       fixture.
+- [ ] Add and run a release size comparison for ICU and the simpler sort
+      candidate. Use the same target, toolchain, build flags and package form.
+      Report stripped binary bytes and compressed package bytes.
+- [ ] Record the commands, fixtures, commits and results. Review the sort
+      benchmark and output tests before the collation choice. Keep frozen
+      output unless the maintainer approves an exception.
 - [ ] Report missing budgets. Keep baseline storage unless parity and
       measurements justify a change.

@@ -11,9 +11,13 @@
 
 ## Acceptance criteria
 
-- [ ] Report median, p95, peak memory, reopen behavior, and fresh-parse parity
-      on identical workloads in None and Immediate.
-- [x] A human named `Immediate` as the robustness candidate. The `ENOSPC`
-      probe shows that a `None` acknowledgment does not survive faults. The
-      benchmark evidence and a human decision set the default. It must not
-      block the CLI slice.
+- [ ] Add and smoke-test a Criterion benchmark for the real adapter. Run it
+      in release mode through store close for both modes on the same vault.
+      Report median, p95 and peak memory. Record the commit, fixture and
+      command.
+- [ ] Test reopen and fresh-parse parity separately. Use the restart results
+      from [Prepare recovery](41-set-wait-budgets-and-prepare-recovery.md)
+      with the store-close results before the human chooses a default.
+- [ ] Keep `Immediate` as the candidate for durability. The fault probe shows
+      that `None` can lose acknowledged rows. Do not block the CLI slice on
+      the choice.

@@ -19,5 +19,8 @@ vertical slice and gates.
 - [ ] Check public imports, test modes, locked install, and tagged package
       contents.
 - [ ] Name all three crates, test-support, and the `internals` consumers.
-- [ ] Check the split boundary and size. Update tasks and CI. Keep the previous
-      layout as the rollback point.
+- [ ] Review the pre-split sort benchmark, size comparison and output tests
+      from the performance gate before any change to collation. Keep the
+      reference if the report does not justify a change.
+- [ ] Run the size comparison again after the split. Check the split boundary,
+      update tasks and CI, and keep the previous layout as the rollback point.

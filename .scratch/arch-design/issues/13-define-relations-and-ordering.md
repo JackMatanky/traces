@@ -16,8 +16,9 @@
       values and date precision. Check numeric boundaries and civil versus
       instant values.
 - [ ] Separate equality, relation truth, grouping equivalence, and total sort.
-- [ ] Benchmark sorts. Size decisions belong to 51 and 50, not here.
-- [x] A human named ICU root collation with the document-key tie break as the
-      reference. It gives correct Unicode order and matches the IWE precedent.
-      Report the binary size cost to 50. A size report and a human decision
-      can still replace ICU with a simpler comparator.
+- [ ] Add and smoke-test a Criterion sort benchmark. Run ICU root collation
+      and the simpler candidate on the same release corpus. Include accents,
+      case, composed and decomposed text, numeric runs and ties.
+- [ ] Use ICU root collation with the document-key tie break as the reference.
+      Test sort and CLI output parity separately. Send the results to
+      [Compare performance and proof cost](51-compare-performance-and-proof-cost.md).

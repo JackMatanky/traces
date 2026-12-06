@@ -464,8 +464,12 @@ reference as unmapped. The gate fails on unmapped or unresolved references.
   on reopen after `ENOSPC` on the tested stack, so robustness rules out
   treating `None` acknowledgment as durable. Ticket 36 adopts no journal now.
   The adapter benchmark and restart recovery comparison report costs for both
-  modes. A human decision sets the default from that evidence. Add index
-  replay only if it meets a target that the simpler paths miss.
+  modes. A human decision sets the default from that evidence.
+
+- The LSP effort sets two restart targets: first correct response and full
+  index recovery. Base both on editor needs on a representative vault.
+  Compare validated reopen and rebuild. Consider replay only if both paths
+  miss a target and replay meets it.
 
 ### Query core (ticket 29)
 
@@ -677,12 +681,12 @@ work starts. A ticket must not invent a threshold.
 | Gate | Owner | Prerequisite | Fixture | Pass | Failure action |
 | --- | --- | --- | --- | --- | --- |
 | Adapter benchmark through store close | index | real adapter | one vault, `None` and `Immediate` | median, p95, memory and parity. Budget missing | revisit the default |
-| LSP restart recovery harness | host | store adapter and host core | large vault, interrupted refresh, `None` and `Immediate` | record reopen and rebuild results. Unsaved buffers stay out of the index. The LSP effort sets and tests its restart target | keep replay deferred unless the simpler paths miss that target |
+| LSP restart recovery harness | host | store adapter and host core | representative vault, interrupted refresh, both durability modes | times for first correct response and full recovery, fresh-parse parity, no unsaved buffers in index | keep replay deferred |
 | MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep multi-note writes off |
 | Link consistency | index | release build | edits, deletions, renames and additions that change resolution | incremental result equals a full rebuild | fix before the CLI split |
 | Closed pipe, cache repair, restored mtime | CLI, index | release build | 3,001-note vault, 156 KB output, writer contention and injected replacement failure | no pipe panic. Silent repair on success. One cache notice on read bypass or failed repair. Explicit replacement failure prints the notice then the error, omits the success line and exits 1 | fix before the CLI split |
-| Collation size and CLI split boundary | CLI | split done | with and without ICU | limit missing | drop ICU |
-| Template parity and descendant storage | template, schema | generation-parity work | shallow, deep and dense | parity and memory. Cutoff missing | keep dense adjacency |
+| Collation size and CLI split boundary | CLI | release builds before and after split | ICU and simpler comparator | compare size, sort cost and output. See issues 13, 51 and 50 | keep ICU unless evidence supports a change and frozen output stays intact or the maintainer approves an exception |
+| Template parity and descendant storage | template, schema | generation-parity work | shallow, deep and dense | run hierarchy benchmarks and parity tests. See issue 37 | keep direct edges unless evidence supports a change |
 | Request wait budgets | host | admission record and monotonic clock | representative vault plus a fake-clock schedule for queue, epoch, pin and position waits | name both values. Verify no wait resets, correct `Busy` cause or `Stale`, no stale admission and no repin | adjust the wait policy before the first working slice |
 | Cold-cache walk cost | index | racy rule | 50,000 files | wall time reported. Rust walk baseline 912 ms cold, 111 to 117 ms warm | revisit two-tier freshness |
 | Parser exception count | note | real vault | the maintainer vault | count of affected values reported | reclassify the exception |
@@ -693,9 +697,9 @@ work starts. A ticket must not invent a threshold.
 ### Barriers
 
 - Set `request_budget` and `admit_wait` before the first working slice.
-  Measure wait latency apart from restart time. Set the restart target in the
-  LSP effort. The harness uses the approved 500/250 ms profile. A human
-  decision sets the production values from the release-mode measurement.
+  Measure wait latency apart from restart time. The harness uses the approved
+  500/250 ms profile. A human decision sets the production values from the
+  release-mode measurement.
 - Pin the missing-config `traces trust` behavior before it changes. Keep the
   approved exit 1 unless evidence of script dependence leads to a new decision.
 - The durability default is open. The store-close benchmark and restart

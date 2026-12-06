@@ -31,10 +31,10 @@ as recommended. `traces check` gains `--schema` and `--template`.
 | Gate | Owner | Prerequisite | Fixture | Pass | Failure action |
 | --- | --- | --- | --- | --- | --- |
 | Adapter benchmark through store close | `index` | real adapter | one vault, `None` and `Immediate` | median, p95, memory, parity. Budget missing | revisit default |
-| LSP restart target and recovery | host | target set | large vault, interrupted refresh | compare reopen, rebuild and replay in both durability modes | use replay only if it meets the target and simpler paths miss it. If all miss, leave recovery unresolved |
+| LSP restart targets and recovery | LSP effort | targets for first correct response and full index recovery | representative vault, interrupted refresh | compare validated reopen and rebuild in both durability modes | consider replay only if both paths miss a target and replay meets it |
 | MCP file-operation recovery | host | recovery policy | multi-note write | recovers | keep writes off |
 | Link consistency, closed pipe, cache repair, restored mtime | `traces-cli`, `index` | release build | 3001-note vault, 156 KB output. Baseline: `table` piped to `head -c 1` exits 134 | exit by rule, no panic text, one notice | fix before the CLI split |
-| Collation size and CLI split boundary | `traces-cli` | split done | with and without ICU | limit missing | drop ICU |
+| Collation size and CLI split boundary | CLI | release builds before and after the split | ICU and simpler comparator | compare release size, sort time and exact output | keep ICU unless the simpler option saves enough and preserves output or the maintainer approves an exception |
 | Template parity and descendant storage | `template`, `schema` | generation-parity work | shallow, deep, dense | parity, memory. Cutoff missing | keep dense adjacency |
 | Request wait budgets | host | admission record and monotonic clock | representative vault and fake-clock contention schedule | set both budgets. Check queue, epoch, pin and position outcomes without a reset | adjust the wait policy before the first working slice |
 | Cold-cache walk cost | `index` | racy rule | 50k files | wall time reported. Rust walk baseline 912 ms cold, 111 to 117 ms warm | revisit two-tier freshness |
@@ -95,13 +95,18 @@ decides the defaults.
   and 250 ms shared by epoch and pin waits, recorded in issue 41. The
   production values wait for the release-mode measurement and a decision.
 - Collation: ICU root collation with the document-key tie break is the
-  reference, recorded in issue 13. Issue 50 reports the binary size cost.
-  A limit or a replacement needs that report and a decision.
+  reference in issue 13. Issue 51 compares release size, sort time and exact
+  output on the same target. Issue 50 checks size again after the split. Keep
+  ICU unless the simpler option saves enough and preserves frozen output or the
+  maintainer approves an exception.
 - Durability: `Immediate` is the robustness candidate, recorded in issue
   30 and the spec. The benchmark and restart comparison produce the
   evidence. A human decision sets the default.
-- LSP restart target: deferred to the LSP effort with the recovery data
-  from issue 41.
+- LSP restart targets: the LSP effort sets separate targets for the first
+  correct response and full index recovery. Base both on editor needs on a
+  representative vault. Compare validated reopen and rebuild with evidence from
+  issue 41. Consider replay only if both paths miss a target and replay meets
+  it.
 - Severity rule: resolved earlier. A reject-severity field violation exits
   1. An outline warning alone exits 0.
 - Wayfinder sign-off: still open and reserved for the maintainer.
