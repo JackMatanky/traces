@@ -396,10 +396,13 @@ jobs:
             exit 1
           fi
           echo "version=${msrv}" >> "${GITHUB_OUTPUT}"
-      - run: mise install "rust@${{ steps.msrv.outputs.version }}"
+      # mise install refreshes its lockfile, which resolves every configured
+      # tool (including github:verus-lang/verus, which has no linux asset).
+      # Install the MSRV toolchain with rustup instead.
+      - run: rustup toolchain install "${{ steps.msrv.outputs.version }}"
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: "msrv-${{ steps.msrv.outputs.version }}"
       - run: >-
-          mise exec "rust@${{ steps.msrv.outputs.version }}" --
-          cargo check --workspace --all-features
+          cargo "+${{ steps.msrv.outputs.version }}" check --workspace
+          --all-features
