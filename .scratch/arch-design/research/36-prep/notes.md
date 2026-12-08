@@ -231,7 +231,7 @@ Duplicate descriptions of one behavior:
 
 The BDD change guard: `.mise/scripts/check_spec_change.sh` needs a
 `spec change:` commit line when a file under `tests/features/` changes [V]. The
-invariance map `.scratch/bdd-strategy/research/10-invariance-map.md` uses the
+invariance map `.scratch/bdd/research/10-invariance-map.md` uses the
 tiers of ticket 16 [V]. Each row of the spec change table should name the
 scenario that changes [P].
 

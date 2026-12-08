@@ -765,7 +765,7 @@ Checked on `cf6d79bd`. Cite symbols, not lines.
 - [V] `IndexerService::from(&Config)` has three production call sites:
   `refresh_query` in `src/cli/mod.rs`, `Index::run` in `src/cli/index.rs`, and
   the template engine constructor in `src/template/engine.rs`.
-- [V] No test pins the closed-pipe behavior (`tests/`, `.scratch/bdd-testing`).
+- [V] No test pins the closed-pipe behavior (`tests/`, `.scratch/bdd`).
 - [V] `tests/e2e/exit_codes.rs` and the process-contract feature pin the exit
   codes 0, 1 and 2.
 - [V] No file watcher, `tokio` or `arc-swap` dependency exists in `Cargo.toml`.
