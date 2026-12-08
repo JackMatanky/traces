@@ -6,10 +6,10 @@
 """Check both directions of the research/10 scenario ownership contract."""
 
 import argparse
-import re
-import sys
 from pathlib import Path
+import re
 from re import Match, Pattern
+import sys
 from typing import Final
 
 ROW: Final[Pattern[str]] = re.compile(
@@ -36,7 +36,7 @@ def check(root: Path) -> list[str]:
     if not scenarios:
         return ["ERROR: No scenarios found in tests/features/"]
 
-    research: Path = root / ".scratch/bdd-strategy/research/10-invariance-map.md"
+    research: Path = root / ".scratch/bdd-suite/research/10-invariance-map.md"
     rows: list[tuple[str, str]] = []
     for line in research.read_text().splitlines():
         row: Match[str] | None = ROW.match(line)
@@ -49,7 +49,7 @@ def check(root: Path) -> list[str]:
         if title.strip() not in scenarios
     ]
 
-    owners: Path = root / ".scratch/bdd-testing/scenario-owners.md"
+    owners: Path = root / ".scratch/bdd-suite/scenario-owners.md"
     owned: set[str] = set()
     if owners.is_file():
         for line in owners.read_text().splitlines():
@@ -68,7 +68,9 @@ def check(root: Path) -> list[str]:
             if title in owned:
                 errors.append(f"ERROR: Duplicate scenario owner: '{title}'")
             owned.add(title)
-    cited: set[str] = {t.strip() for _, titles in rows for t in titles.split(";")}
+    cited: set[str] = {
+        t.strip() for _, titles in rows for t in titles.split(";")
+    }
     errors.extend(
         f"ERROR: Uncited scenario: '{title}'"
         for title in sorted(scenarios - cited - owned)

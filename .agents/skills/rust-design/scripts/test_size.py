@@ -97,6 +97,64 @@ class SizeTests(unittest.TestCase):
             payload = {"files": files, "cycle_count": count, "cycles": []}
             self.assertIsNone(measure.parse_kimun_deps(json.dumps(payload))[0])
 
+    def test_kimun_score_json_parses(self):
+        root = pathlib.Path.cwd()
+        status = models.ToolProbeStatus(available=True, command="kimun")
+        payload = json.dumps(
+            {
+                "score": 88.77,
+                "grade": "A-",
+                "files_analyzed": 144,
+                "dimensions": [],
+            }
+        )
+        with patch.object(measure.prober, "execute_tool_command") as run:
+            run.return_value = (0, payload, [])
+            score, _grade, files, gaps = measure.gather_kimun_score(
+                root, root, False, {"kimun": status}
+            )
+        self.assertEqual(score, 88.77)
+        self.assertEqual(_grade, "A-")
+        self.assertEqual(files, 144)
+        self.assertEqual(gaps, [])
+        self.assertIn("--model", run.call_args.args[1])
+
+    def test_kimun_score_null_is_gap(self):
+        root = pathlib.Path.cwd()
+        status = models.ToolProbeStatus(available=True, command="kimun")
+        payload = json.dumps(
+            {"score": None, "grade": None, "files_analyzed": 0}
+        )
+        with patch.object(measure.prober, "execute_tool_command") as run:
+            run.return_value = (0, payload, [])
+            score, _grade, _files, gaps = measure.gather_kimun_score(
+                root, root, False, {"kimun": status}
+            )
+        self.assertIsNone(score)
+        self.assertEqual(len(gaps), 1)
+        self.assertTrue(gaps[0].startswith(models.SCORE_GAP))
+
+    def test_score_model_mismatch_blocks_delta(self):
+        base = models.ArchitecturalBaselineReport.model_construct(
+            tool_versions={"kimun": "0.53.0"},
+            score_model="cogcom",
+            target=models.TargetDescriptor.model_construct(
+                crate="t", path="src"
+            ),
+        )
+        final = models.ArchitecturalBaselineReport.model_construct(
+            tool_versions={"kimun": "0.53.0"},
+            score_model="legacy",
+            target=models.TargetDescriptor.model_construct(
+                crate="t", path="src"
+            ),
+        )
+        spec = diff.ARCH_SCORE_SPEC
+        reason = diff.deltas_incompatible(base, final, spec)
+        self.assertIsNotNone(reason)
+        assert reason is not None
+        self.assertIn("model", reason)
+
     def test_messrust_findings_exit_is_not_a_gap(self):
         root = pathlib.Path.cwd()
         status = models.ToolProbeStatus(available=True, command="messrust")
@@ -549,6 +607,28 @@ class SizeTests(unittest.TestCase):
         self.assertEqual(files, [])
         self.assertTrue(gaps[0].startswith(f"{size.TOKEI_GAP} invalid output:"))
 
+    def test_empty_scan_is_a_gap_not_a_success(self):
+        payload = {"Total": {"code": 0}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            with patch.object(
+                size.prober,
+                "execute_tool_command",
+                return_value=(0, json.dumps(payload), []),
+            ):
+                files, gaps = size.measure_source(
+                    root,
+                    root,
+                    False,
+                    {"tokei": unavailable("tokei"), "rg": unavailable("rg")},
+                )
+        self.assertEqual(files, [])
+        self.assertTrue(
+            gaps[0].startswith(
+                f"{size.TOKEI_GAP} invalid output: no files scanned"
+            )
+        )
+
     @unittest.skipUnless(
         shutil.which("tokei") and shutil.which("rg"), "requires tokei and rg"
     )
@@ -648,6 +728,33 @@ class SizeTests(unittest.TestCase):
             "| not measured | 0 | N/A |",
             diff.format_markdown_diff_row(spec, legacy, metric),
         )
+    def test_scoreboard_includes_score_column(self):
+        base = models.ArchitecturalBaselineReport.model_construct(
+            baseline_metrics=models.BaselineMetrics.model_construct(
+                total_sloc=100,
+                total_doc_comments=10,
+                elevated_crap_functions_count=2,
+                public_api_item_count=5,
+                graph_edges_count=6,
+                kimun_score=88.7,
+            ),
+            gaps=[],
+        )
+        missing = models.ArchitecturalBaselineReport.model_construct(
+            baseline_metrics=models.BaselineMetrics.model_construct(
+                total_sloc=100,
+                total_doc_comments=10,
+                elevated_crap_functions_count=2,
+                public_api_item_count=5,
+                graph_edges_count=6,
+            ),
+            gaps=[models.SCORE_GAP + " invalid"],
+        )
+        table = diff.generate_scoreboard_table([("t1", base), ("t2", missing)])
+        self.assertIn("SLoC | Doc Comments | CRAP > 8.0 | Score |", table)
+        self.assertIn("| Score |", table)
+        self.assertIn("| t1 | 100 | 10 | 2 | 88.7 |", table)
+        self.assertIn("| t2 | 100 | 10 | 2 | not measured |", table)
 
 
 if __name__ == "__main__":

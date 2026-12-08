@@ -563,6 +563,43 @@ def gather_kimun_graph(
     return cycle_count, details, gaps
 
 
+def gather_kimun_score(
+    workspace_root: pathlib.Path,
+    target_p: pathlib.Path,
+    mise_detected: bool,
+    probe_tools: dict[str, models.ToolProbeStatus],
+) -> tuple[float | None, str | None, int | None, list[str]]:
+    """Gather an advisory score for a nonempty Kimün scan."""
+    code, out, gaps = prober.execute_tool_command(
+        "kimun",
+        ["score", str(target_p), "--format", "json", "--model", "cogcom"],
+        workspace_root,
+        mise_detected,
+        probe_tools["kimun"],
+        "code health score",
+    )
+    if code != 0 or gaps:
+        return None, None, None, [f"{models.SCORE_GAP} {' '.join(gaps)}"]
+    try:
+        payload = json.loads(strip_ansi_color_escapes(out))
+        score, grade, files = (
+            payload["score"], payload["grade"], payload["files_analyzed"]
+        )
+        if (
+            type(score) not in (int, float)
+            or not math.isfinite(score)
+            or not 0 <= score <= 100
+            or not isinstance(grade, str)
+            or not grade
+            or type(files) is not int
+            or files <= 0
+        ):
+            raise ValueError("invalid score or empty scan")
+        return float(score), grade, files, []
+    except (ValueError, TypeError, KeyError) as error:
+        return None, None, None, [f"{models.SCORE_GAP} {error}"]
+
+
 def gather_duplicate_dependencies(
     workspace_root: pathlib.Path,
     mise_detected: bool,
@@ -662,6 +699,10 @@ def gather_metrics(
         workspace_root, target_p, env.mise_detected, probe_tools
     )
     all_gaps.extend(kimun_gaps)
+    score, score_grade, score_files, score_gaps = gather_kimun_score(
+        workspace_root, target_p, env.mise_detected, probe_tools
+    )
+    all_gaps.extend(score_gaps)
 
     duplicate_deps = gather_duplicate_dependencies(
         workspace_root,
@@ -696,6 +737,7 @@ def gather_metrics(
         graph_nodes_count=graph_nodes,
         graph_edges_count=graph_edges,
         kimun_cycle_count=kimun_cycle_count,
+        kimun_score=score,
         max_file_sloc=max((f.sloc for f in measured_files), default=0),
         unbounded_channels_count=sum(
             f.unbounded_channels for f in measured_files
@@ -717,6 +759,9 @@ def gather_metrics(
         hotspots=hotspots[: COLLECTION_SAMPLE_LIMITS["hotspots"]],
         duplicate_dependencies=duplicate_deps,
         kimun_cycle_detail=kimun_cycles,
+        score_model="cogcom" if score is not None else None,
+        score_grade=score_grade,
+        score_files_analyzed=score_files,
         crap_scope="target" if not crap_gaps else None,
         tool_versions={
             key: status.version

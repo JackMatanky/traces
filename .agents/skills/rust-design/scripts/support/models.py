@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 GRAPH_NODES_GAP = "graph node metrics:"
 KIMUN_GAP = "kimun file graph:"
+SCORE_GAP = "kimun score:"
 MESSRUST_GAP = "messrust hotspots:"
 CRAP_GAP = "coverage-backed CRAP:"
 
@@ -162,6 +163,7 @@ class BaselineMetrics(StrictSchemaModel):
     duplicate_dependencies_count: int = Field(ge=0)
     graph_nodes_count: int = Field(ge=0)
     graph_edges_count: int = Field(ge=0)
+    kimun_score: float | None = Field(default=None, ge=0, le=100)
     kimun_cycle_count: int | None = Field(
         default=None,
         ge=0,
@@ -220,6 +222,9 @@ class ArchitecturalBaselineReport(StrictSchemaModel):
         default_factory=list,
         description="Kimün file-graph cycles as space-joined module paths",
     )
+    score_model: str | None = None
+    score_grade: str | None = None
+    score_files_analyzed: int | None = Field(default=None, ge=0)
     tool_versions: dict[str, str] = Field(
         default_factory=dict,
         description="Observed versions of probed analysis tools",

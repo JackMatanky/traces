@@ -596,6 +596,19 @@ sources = ["@group:rust", ".cargo-crap.toml"]
 outputs = ["lcov.info"]
 run = "cargo crap --lcov lcov.info"
 
+[tasks."crap:baseline"]
+description = "Regenerate the committed CRAP JSON baseline"
+depends = ["coverage:lcov"]
+run = '''
+#!/bin/bash
+set -euo pipefail
+coverage=$(mktemp)
+trap 'rm -f -- "$coverage"' EXIT
+# Keep local checkout paths out of the JSON diagnostics.
+awk -v prefix="SF:$PWD/" 'index($0, prefix) == 1 { $0 = "SF:" substr($0, length(prefix) + 1) } 1' lcov.info > "$coverage"
+cargo crap --lcov "$coverage" --missing pessimistic --min 0 --format json --sort file --output tests/baselines/crap-baseline.json
+'''
+
 [tasks.mess]
 description = "Static mess detection with `messrust` (advisory)"
 extends = "gate:never-skip"

@@ -33,7 +33,7 @@ Follow this three-tier capability ladder across diverse host environments:
 | `cargo-modules` | `cargo-modules tree`, `cargo-modules dependencies --lib` | Module hierarchy and dependency edges. Cycle detection can flag re-exports. |
 | `cargo-crap` | `cargo-crap` (requires test coverage data) | Change Risk Anti-Pattern scores (cyclomatic complexity combined with test coverage). |
 | `messrust` | `measure.py` runs `messrust <target> json codesize --minimumpriority 3 --ignore-tests` | Advisory maintainability hotspots with rule, line, and priority from JSON output. Exit code 2 carries findings. |
-| `kimun` | `measure.py` runs `km deps <target> --format json` | Advisory file-level dependency cycles (SCC count and member paths). Findings do not gate. |
+| `kimun` | `measure.py` runs `km deps <target> --format json` and `km score <target> --format json --model cogcom` | Advisory file cycles (SCC count and member paths) and an advisory code health score. Findings do not gate. |
 | `jscpd` | `jscpd --format rust --reporters console <paths>` | Token-clone sites and duplicate token clusters. A clone is a lead, not repeated policy. |
 | `cargo tree` | `cargo tree`, `cargo tree -d` | Built-in Cargo dependency hierarchies and duplicate crate resolution. |
 
@@ -42,7 +42,7 @@ The channel estimate counts textual matches, including matches in comments and s
 Install the reference Kimün version with `cargo install kimun --version 0.53.0 --locked`.
 The report records tool versions.
 
-The diff compares a metric only when the tool versions match on both sides, the CRAP scope matches, and the target matches.
+The diff compares a metric only when the tool versions match on both sides, the CRAP scope matches, the score model matches, and the target matches.
 Otherwise the values show, and the delta cell says `incompatible` with the reason.
 
 For messrust, a crate directory with a `src/` child uses that child as its scan root.
@@ -51,12 +51,22 @@ Use `km hotspots <target> --since 90d --format json` for a separate Git history 
 Use the same date window and complexity mode for comparisons. This trial does not change the baseline or set a gate.
 Kimün file cycles do not replace Cargo dependency resolution or Rust module checks.
 
+The advisory score row runs `km score` with the `cogcom` model.
+The row records the grade, the model, and the analyzed file count.
+A null score or an empty scan is a gap, not a success.
+Kimün counts differ from Tokei SLoC because Kimün skips tests and `#[cfg(test)]` code.
+Record a score gate trial in `.scratch/score-gate-trial.md` before you wire any gate.
+
 For CRAP, make `lcov.info` from the checkout under review and put it at the workspace root.
 The scan runs `cargo-crap --path <target> --missing pessimistic --min 0 --format json`.
 
 An absent report or a report that matches no analyzed files gives an unmeasured result.
 The report is a gap when the LCOV misses analyzed files, when functions lack coverage data, or when cargo-crap reports files outside the target.
 Scores below 8.0 do not enter the risk list.
+
+Run `mise run crap:baseline` to refresh `tests/baselines/crap-baseline.json`.
+The task uses repository-relative paths and sorts the entries by file.
+This baseline does not enable a regression gate.
 
 Legacy CRAP and messrust rows may use different inputs or lack measurements. Establish a new baseline before comparing those rows.
 

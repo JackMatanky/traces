@@ -39,6 +39,12 @@ class ArchitecturalMetricSpec(NamedTuple):
 
 
 # Central table formatting schema linked to BaselineMetrics attributes
+ARCH_SCORE_SPEC = ArchitecturalMetricSpec(
+    label="Code Health Score (Kimün, advisory)",
+    attribute_name="kimun_score",
+    source_gap=models.SCORE_GAP,
+    evidence_source="kimun km score",
+)
 DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
     ArchitecturalMetricSpec(
         label="Source Lines of Code (SLoC)",
@@ -131,6 +137,7 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
         source_gap=models.KIMUN_GAP,
         evidence_source="kimun km deps",
     ),
+    ARCH_SCORE_SPEC,
     ArchitecturalMetricSpec(
         label="Max File SLoC (God-Module Risk)",
         attribute_name="max_file_sloc",
@@ -166,9 +173,9 @@ DIFF_TABLE_HEADER: str = (
 
 SCOREBOARD_TABLE_HEADER: str = (
     "## Multi-Trial Progression Scoreboard\n\n"
-    "| Trial / Step | SLoC | Doc Comments | CRAP > 8.0 "
+    "| Trial / Step | SLoC | Doc Comments | CRAP > 8.0 | Score "
     "| Public API | Graph Edges | Tests | Status |\n"
-    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
+    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
 )
 
 
@@ -218,6 +225,7 @@ VERSIONED_METRIC_TOOLS = {
     models.CRAP_GAP: ("cargo_crap", "cargo-crap"),
     models.MESSRUST_GAP: ("messrust", "MessRust"),
     models.KIMUN_GAP: ("kimun", "Kimün"),
+    models.SCORE_GAP: ("kimun", "Kimün"),
 }
 
 
@@ -236,6 +244,13 @@ def deltas_incompatible(
         return (
             f"{label} versions: {before or 'unknown'} vs. "
             f"{after or 'unknown'}"
+        )
+    if spec.source_gap == models.SCORE_GAP and (
+        baseline.score_model or final.score_model
+    ) and baseline.score_model != final.score_model:
+        return (
+            f"score model change: {baseline.score_model or 'unknown'} vs. "
+            f"{final.score_model or 'unknown'}"
         )
     if spec.source_gap == models.CRAP_GAP and (
         not baseline.crap_scope or baseline.crap_scope != final.crap_scope
@@ -346,9 +361,12 @@ def generate_scoreboard_table(
         crap = metric_value(
             m, report.gaps, "elevated_crap_functions_count", models.CRAP_GAP
         )
+        score = metric_value(m, report.gaps, "kimun_score", models.SCORE_GAP)
+        if isinstance(score, float):
+            score = f"{score:.1f}"
         rows.append(
             f"| {label} | {sloc} | {docs} | "
-            f"{crap} | {m.public_api_item_count} | "
+            f"{crap} | {score} | {m.public_api_item_count} | "
             f"{m.graph_edges_count} | Passed | observed |"
         )
     return "\n".join(rows)

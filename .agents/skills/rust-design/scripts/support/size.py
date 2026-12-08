@@ -37,7 +37,7 @@ def inventory(output: str, root: pathlib.Path) -> list[FileMetrics]:
     payload = json.loads(output)
     rust = payload.get("Rust")
     if rust is None and "Total" in payload:
-        return []
+        raise ValueError("no files scanned")
     if not isinstance(rust, dict) or rust.get("inaccurate"):
         raise ValueError("missing or inaccurate Rust results")
     files = {}

@@ -15,6 +15,7 @@ Metrics are deterministically extracted by `measure.py`, compared via `diff.py`:
 | **High CRAP Functions** | `cargo-crap` | Eliminated (>15.0) |
 | **Maintainability Hotspots** | `messrust` (JSON codesize) | Reduced |
 | **File Graph SCC Cycles (advisory)** | `kimun` (`km deps`) | Review only, no gate |
+| **Code Health Score (advisory)** | `kimun` (`km score`, `cogcom` model) | Review only, no gate. Grade A- at the first measurement. |
 | **Cyclic Dependency Edges** | `cargo-modules` | 0 cycles |
 | **Duplicate Crate Versions** | `cargo tree -d` | 0 duplicates |
 | **Graph Edge Density (GED)** | `codegraph`/`rustgraph`| Reduced |
