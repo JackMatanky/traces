@@ -157,13 +157,6 @@ local quality = new Mapping<String, Step> {
             effect = "write"
         }
     }
-    ["antislop-gate"] = new Step {
-        glob = List("src/**/*.rs", "tests/**/*.rs")
-        check = new CommandSpec {
-            command = "mise run quality:diff"
-            effect = "write"
-        }
-    }
 }
 
 hooks {
@@ -174,7 +167,6 @@ hooks {
             ["format"] = new Group { steps = formatting }
             ["validate"] = new Group { steps = validation }
             ["antislop-staged"] = new Step {
-                glob = List("src/**/*.rs", "tests/**/*.rs")
                 check = new CommandSpec {
                     command = "mise run quality:diff --staged"
                     effect = "write"
@@ -188,6 +180,15 @@ hooks {
             ["validate"] = new Group { steps = validation }
             ["security"] = new Group { steps = security }
             ["quality"] = new Group { steps = quality }
+            ["antislop-push"] = new Step {
+                env = new Mapping<String, String> {
+                    ["QUALITY_PUSH_REFS"] = "{{ hook_stdin }}"
+                }
+                check = new CommandSpec {
+                    command = "mise run quality:diff --push"
+                    effect = "write"
+                }
+            }
             ["cargo-sweep"] = rust["cargo-sweep"]
         }
     }

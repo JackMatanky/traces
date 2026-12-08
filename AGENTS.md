@@ -38,7 +38,7 @@ Multi-context — `GLOSSARY-MAP.md` + per-module `GLOSSARY.md` under `src/`. See
 
 Run before you finish any dev task:
 
-- `mise run quality:diff` fails on a new placeholder or stub finding in changed Rust files. Fix the flagged line or revert the change. hk runs `--staged` in pre-commit, the default branch diff in pre-push and check.
+- `mise run quality:diff` fails on a new placeholder or stub finding in changed Rust files. Fix the flagged line or revert the change. hk runs `--staged` in pre-commit. The pre-push hook scans the committed range of each pushed branch from the Git payload. The `antislop` CI job scans pull requests and pushes on `main`. Use `--base` and `--head` for other committed ranges.
 - `mise run impact` prints the blast radius (kimun) of changes since `origin/main`. Cover reached files with tests when the change is risky.
 - `mise run debt` ranks technical debt with debtmap. Advisory only. Never wire it into gates. Use it to plan refactors.
 - `quality:diff --metrics` adds advisory Halstead effort deltas (kimun).
@@ -64,7 +64,7 @@ Prerequisite: Set `MISE_EXPERIMENTAL=1` for tool/task discovery.
 ### Tasks & Completion Gates
 | Task | Alias | Scope / Arguments | Gate & Purpose |
 | :--- | :--- | :--- | :--- |
-| `verify` | `v` | Runs `fmt`, then executes `check`, `lint`, and `test` concurrently | **Completion Gate**: Mandatory before yielding or committing non-trivial work |
+| `verify` | `v` | Runs `fmt`, then executes `check`, `lint`, `test`, and `quality:diff` concurrently | **Completion Gate**: Mandatory before yielding or committing non-trivial work |
 | `test` | `t` | `-- --lib <module>`, `-- --test <file>`, or substring filter | Proves correctness |
 | `bench` | — | `-m <module>`, `-f <pattern>`, `--mode quick\|test\|normal`, `--compare <baseline>` | Criterion benchmarks; auto-tags git baselines and diffs via `critcmp` |
 | `lint` | `l` | Workspace, all targets, all features; `--fix` applies known lints | Strict clippy check; depends on `fmt` |

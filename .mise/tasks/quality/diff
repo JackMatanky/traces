@@ -10,6 +10,8 @@
 #USAGE   """
 #USAGE }
 #USAGE flag "--staged" help="Scan the Git index instead of working files"
+#USAGE flag "--head <ref>" help="Scan a committed range instead of working files"
+#USAGE flag "--push" help="Scan branches from Git pre-push input (QUALITY_PUSH_REFS)"
 #USAGE flag "--metrics" help="Also print advisory Halstead effort increases (kimun)"
 # mise injects usage_* from the #USAGE spec (same waiver as the mess task).
 # shellcheck disable=SC2154
@@ -17,6 +19,8 @@ set -euo pipefail
 export QUALITY_BASE="${usage_base:-}"
 export QUALITY_STAGED="${usage_staged:-}"
 export QUALITY_METRICS="${usage_metrics:-}"
+export QUALITY_HEAD="${usage_head:-}"
+export QUALITY_PUSH="${usage_push:-}"
 exec python3 <<'PY'
 """Compare Rust scanner findings against the matching Git snapshot."""
 from collections import Counter
@@ -32,11 +36,13 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
-def changed_paths(base, staged):
+def changed_paths(base, staged, head=""):
     args = ["diff", "--name-status", "-z", "--find-renames", "--no-ext-diff"]
     if staged:
         args.append("--cached")
-    records = iter(os.fsdecode(git(*args, base, "--")).split("\0")[:-1])
+    if head:
+        args.append(base)
+    records = iter(os.fsdecode(git(*args, head or base, "--")).split("\0")[:-1])
     changes = {}
     for status in records:
         old = next(records)
@@ -45,7 +51,7 @@ def changed_paths(base, staged):
             raise ValueError(f"unmerged path: {old}")
         if not status.startswith("D") and new.endswith(".rs"):
             changes[new] = None if status.startswith("A") else old
-    if not staged:
+    if not staged and not head:
         listing = os.fsdecode(
             git("ls-files", "-z", "--others", "--exclude-standard")
         )
@@ -104,8 +110,8 @@ def fingerprint(item):
     )
 
 
-def compare(base, staged, metrics):
-    changes = changed_paths(base, staged)
+def compare(base, staged, metrics, head=""):
+    changes = changed_paths(base, staged, head)
     with tempfile.TemporaryDirectory(prefix="traces-quality-") as temporary:
         before = Path(temporary) / "before"
         after = Path(temporary) / "after"
@@ -116,6 +122,8 @@ def compare(base, staged, metrics):
             live = Path(new)
             if staged:
                 contents = git("show", f":{new}")
+            elif head:
+                contents = git("show", f"{head}:{new}")
             elif not live.exists() and not live.is_symlink():
                 continue
             elif not live.is_file() or live.resolve() != Path.cwd() / live:
@@ -157,7 +165,7 @@ def report_effort(before, after, old_count):
             )
             result.check_returncode()
             rows = json.loads(result.stdout)
-        except (subprocess.SubprocessError, ValueError) as error:
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
             print(f"Advisory metrics skipped: kimun hal failed: {error}")
             return None
         return {str(Path(row["path"])): row["effort"] for row in rows}
@@ -173,22 +181,61 @@ def report_effort(before, after, old_count):
             print(f"{path}: {label} {previous:.0f} -> {score:.0f}")
 
 
+def resolve_commit(rev):
+    return git(
+        "rev-parse", "--verify", "--end-of-options", rev + "^{commit}"
+    ).strip().decode()
+
+
+def merge_base_with_default(rev):
+    ref = os.environ.get("QUALITY_BASE") or "origin/main"
+    target = resolve_commit(ref)
+    return git("merge-base", resolve_commit(rev), target).decode().strip()
+
+
+def scan_push(metrics):
+    if "QUALITY_PUSH_REFS" not in os.environ:
+        raise ValueError("missing Git pre-push payload")
+    failures = 0
+    for line in os.environ["QUALITY_PUSH_REFS"].splitlines():
+        fields = line.split()
+        if len(fields) != 4:
+            raise ValueError(f"malformed push ref line: {line!r}")
+        local_ref, new, remote_ref, old = fields
+        if local_ref == "(delete)" or not remote_ref.startswith("refs/heads/"):
+            continue
+        head = resolve_commit(new)
+        if set(old) == {"0"}:
+            base = merge_base_with_default(head)
+        else:
+            base = git("merge-base", resolve_commit(old), head).decode().strip()
+        print(f"Quality: scanning pushed branch {remote_ref}")
+        failures += compare(base, False, metrics, head)
+    return 1 if failures else 0
+
+
 def main():
     staged = bool(os.environ.get("QUALITY_STAGED"))
+    head = os.environ.get("QUALITY_HEAD") or ""
+    push = bool(os.environ.get("QUALITY_PUSH"))
+    if sum((staged, bool(head), push)) > 1:
+        print("Quality: use only one of --staged, --head, and --push", file=sys.stderr)
+        return 2
     try:
         os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
+        if push:
+            return scan_push(bool(os.environ.get("QUALITY_METRICS")))
         if staged:
-            base = git("rev-parse", "--verify", "HEAD^{commit}")
+            base = resolve_commit("HEAD")
+        elif head:
+            base = merge_base_with_default(head)
         else:
-            ref = os.environ.get("QUALITY_BASE") or "origin/main"
-            target = git(
-                "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"
-            ).strip()
-            base = git("merge-base", "HEAD", target.decode())
+            base = merge_base_with_default("HEAD")
         return compare(
-            base.decode().strip(),
+            base,
             staged,
             bool(os.environ.get("QUALITY_METRICS")),
+            resolve_commit(head) if head else "",
         )
     except (
         OSError,

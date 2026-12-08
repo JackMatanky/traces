@@ -36,6 +36,9 @@ cargo-deny = "latest"
 "cargo:https://github.com/quality-gates/messrust" = { version = "branch:main" }
 "cargo:mutarust" = "latest"
 "cargo:cargo-shear" = "latest"
+# Placeholder/stub scanner behind `quality:diff` (AGENTS.md "Quality tools").
+# Pinned so the gate and CI agree with the version that wrote a report.
+"cargo:antislop" = "0.3.0"
 
 # -- Benchmarking --
 # Top-level `[tools]` keeps `critcmp` on `PATH` for `bench --compare` tab-completion.
@@ -689,7 +692,7 @@ extends = "gate:never-skip"
 # this.
 run = [
   { task = "fmt" },
-  { tasks = ["check", "lint --no-fix", "test"] },
+  { tasks = ["check", "lint --no-fix", "test", "quality:diff"] },
 ]
 
 # A file task's #MISE header rejects timeout (mise warns about unknown fields

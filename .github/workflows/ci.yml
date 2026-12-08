@@ -54,7 +54,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: "clippy-ubuntu"
-      - run: mise exec -- cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: >-
+          mise exec -- cargo clippy --workspace --all-targets
+          --all-features -- -D warnings
 
   visibility:
     name: visibility
@@ -187,7 +189,8 @@ jobs:
       - name: Run doctests (require at least one)
         run: |
           set -euo pipefail
-          cargo test --doc --all-features 2>&1 | tee "${RUNNER_TEMP}/doctests.log"
+          cargo test --doc --all-features 2>&1 \
+            | tee "${RUNNER_TEMP}/doctests.log"
           if ! grep -Eq '^test result: ok[.] [1-9][0-9]* passed;' \
             "${RUNNER_TEMP}/doctests.log"; then
             echo "ERROR: No doctests ran." >&2
@@ -231,7 +234,9 @@ jobs:
         with:
           shared-key: "mutation-diff-ubuntu"
       - if: steps.source.outputs.changed == 'true'
-        run: mise install --locked cargo-binstall github:nextest-rs/nextest cargo:mutarust
+        run: >-
+          mise install --locked cargo-binstall github:nextest-rs/nextest
+          cargo:mutarust
       - name: Gate newly escaped mutations
         if: steps.source.outputs.changed == 'true'
         run: >-
@@ -260,11 +265,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: "coverage-ubuntu"
-      - run: mise install --locked cargo-binstall github:nextest-rs/nextest cargo:cargo-llvm-cov
+      - run: >-
+          mise install --locked cargo-binstall github:nextest-rs/nextest
+          cargo:cargo-llvm-cov
       - run: mise run coverage:lcov
       - name: Reject empty coverage reports
         run: |
-          if [[ ! -s lcov.info ]] || ! grep -Eq '^LF:[1-9][0-9]*$' lcov.info; then
+          if [[ ! -s lcov.info ]] \
+            || ! grep -Eq '^LF:[1-9][0-9]*$' lcov.info; then
             echo "ERROR: lcov.info is empty or reports zero lines found." >&2
             exit 1
           fi
@@ -302,6 +310,27 @@ jobs:
           --skip-step visibility
           --skip-step layer-enforcement
 
+  # -- New Rust placeholders and stubs --
+  antislop:
+    name: antislop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@v4
+        with:
+          experimental: true
+          install_args: rust
+      - run: mise install --locked cargo-binstall cargo:antislop
+      - run: mise exec -- bash .mise/scripts/tests/check_quality_diff.sh
+      - name: Check committed Rust changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha
+            || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: mise run quality:diff --base "$BASE_SHA" --head "$HEAD_SHA"
+
   # -- Secret & credential detection --
   secrets:
     name: secrets
@@ -315,7 +344,9 @@ jobs:
           install: false
       - run: mise install --locked gitleaks hk
       - run: mise exec -- gitleaks detect --redact --no-banner --log-level error
-      - run: mise exec -- hk check --all --no-fail-fast --step detect-private-key
+      - run: >-
+          mise exec -- hk check --all --no-fail-fast
+          --step detect-private-key
 
   # -- Dependency vulnerabilities & supply chain (hk) --
   audit:
@@ -330,7 +361,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: "hk-audit"
-      - run: mise install --locked cargo-binstall cargo-deny cargo:cargo-audit hk
+      - run: >-
+          mise install --locked cargo-binstall cargo-deny cargo:cargo-audit hk
       - run: mise exec -- hk validate
       - run: >-
           mise exec -- hk check --all --no-fail-fast
@@ -368,4 +400,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: "msrv-${{ steps.msrv.outputs.version }}"
-      - run: mise exec "rust@${{ steps.msrv.outputs.version }}" -- cargo check --workspace --all-features
+      - run: >-
+          mise exec "rust@${{ steps.msrv.outputs.version }}" --
+          cargo check --workspace --all-features
