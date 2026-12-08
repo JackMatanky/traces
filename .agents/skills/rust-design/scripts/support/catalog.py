@@ -34,7 +34,10 @@ ANALYSIS_TOOL_CATALOG: dict[str, AnalysisToolSpec] = {
     "tokei": AnalysisToolSpec(
         key="tokei",
         command="tokei",
-        install_hint="brew install tokei / cargo install tokei / mise x tokei --",
+        install_hint=(
+            "brew install tokei / cargo install tokei"
+            " / mise x tokei --"
+        ),
         default_evidence_name="tokei",
     ),
     "codegraph": AnalysisToolSpec(
@@ -77,6 +80,12 @@ ANALYSIS_TOOL_CATALOG: dict[str, AnalysisToolSpec] = {
         command="messrust",
         install_hint="cargo install messrust",
         default_evidence_name="messrust",
+    ),
+    "kimun": AnalysisToolSpec(
+        key="kimun",
+        command="km",
+        install_hint="cargo install kimun --version 0.53.0 --locked",
+        default_evidence_name="kimun",
     ),
     "jscpd": AnalysisToolSpec(
         key="jscpd",

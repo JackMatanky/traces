@@ -19,7 +19,413 @@ def unavailable(key: str) -> models.ToolProbeStatus:
     return models.ToolProbeStatus(available=False, command=key)
 
 
+def write_lcov(root, files):
+    content = "".join(f"SF:{(root / f).resolve()}\n" for f in files)
+    (root / "lcov.info").write_text(content + "end_of_record\n")
+
 class SizeTests(unittest.TestCase):
+    def test_messrust_codesize_json_parses_to_hotspots(self):
+        payload = {
+            "version": "0.1.16",
+            "files": [
+                {
+                    "file": "src/cli/error.rs",
+                    "violations": [
+                        {
+                            "beginLine": 262,
+                            "rule": "CyclomaticComplexity",
+                            "description": "CC of 24",
+                            "priority": 3,
+                        },
+                        {
+                            "beginLine": 10,
+                            "rule": "TooManyFunctions",
+                            "description": "too many",
+                            "priority": 1,
+                        },
+                    ],
+                }
+            ],
+        }
+        hotspots, error = measure.parse_messrust_codesize(json.dumps(payload))
+        self.assertIsNone(error)
+        self.assertEqual(len(hotspots), 2)
+        self.assertEqual(hotspots[0].severity, "warning")
+        self.assertEqual(hotspots[1].severity, "high")
+        self.assertIn("src/cli/error.rs:262", hotspots[0].raw)
+
+    def test_messrust_invalid_json_yields_error(self):
+        hotspots, error = measure.parse_messrust_codesize("not json")
+        self.assertEqual(hotspots, [])
+        self.assertIsNotNone(error)
+
+    def test_messrust_missing_files_array_yields_error(self):
+        hotspots, error = measure.parse_messrust_codesize(
+            json.dumps({"version": "0.1.16"})
+        )
+        self.assertEqual(hotspots, [])
+        self.assertIsNotNone(error)
+
+    def test_kimun_deps_json_parses_cycles(self):
+        payload = {
+            "cycle_count": 2,
+            "cycles": [["a.rs", "b.rs"], ["c.rs", "d.rs", "e.rs"]],
+            "files": [{"path": f"{name}.rs"} for name in "abcde"],
+        }
+        cycle_count, details, error = measure.parse_kimun_deps(
+            json.dumps(payload)
+        )
+        self.assertIsNone(error)
+        self.assertEqual(cycle_count, 2)
+        self.assertEqual(details[1], "c.rs d.rs e.rs")
+
+    def test_kimun_deps_invalid_json_yields_error(self):
+        cycle_count, details, error = measure.parse_kimun_deps("[broken")
+        self.assertIsNone(cycle_count)
+        self.assertEqual(details, [])
+        self.assertIsNotNone(error)
+
+    def test_kimun_deps_bad_cycle_count_yields_error(self):
+        cycle_count, _, error = measure.parse_kimun_deps(
+            json.dumps({"files": [{"path": "a.rs"}], "cycle_count": True})
+        )
+        self.assertIsNone(cycle_count)
+        self.assertIsNotNone(error)
+
+    def test_kimun_empty_scan_and_mismatched_cycles_unmeasured(self):
+        for files, count in (([], 0), ([{"path": "lib.rs"}], 1)):
+            payload = {"files": files, "cycle_count": count, "cycles": []}
+            self.assertIsNone(measure.parse_kimun_deps(json.dumps(payload))[0])
+
+    def test_messrust_findings_exit_is_not_a_gap(self):
+        root = pathlib.Path.cwd()
+        status = models.ToolProbeStatus(available=True, command="messrust")
+        tools = {"messrust": status}
+        violation = {
+            "priority": 3,
+            "beginLine": 1,
+            "rule": "Rule",
+            "description": "Finding",
+        }
+        report = json.dumps(
+            {"files": [{"file": "src/lib.rs", "violations": [violation]}]}
+        )
+        with patch.object(measure.prober, "run_process") as run:
+            run.return_value = process.ProcessExecutionResult(2, report, "")
+            findings, gaps = measure.gather_hotspots(root, root, False, tools)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(gaps, [])
+
+    def test_crap_rejects_unrelated_lcov(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            write_lcov(root, ["other.rs"])
+            report = json.dumps(
+                {
+                    "diagnostics": {
+                        "matched_files": 0,
+                        "analyzed_files": 1,
+                        "source_only": {"examples": ["lib.rs"]},
+                    },
+                    "entries": [
+                        {
+                            "file": "lib.rs",
+                            "function": "uncovered_fn",
+                            "line": 1,
+                            "crap": 9.0,
+                            "coverage": 100.0,
+                        },
+                    ],
+                }
+            )
+            with patch.object(measure.prober, "execute_tool_command") as run:
+                run.return_value = (0, report, [])
+                risks, gaps = measure.gather_crap_risks(
+                    root, False, {"cargo_crap": unavailable("cargo_crap")},
+                    root,
+                )
+        self.assertEqual(risks, [])
+        self.assertTrue(gaps[0].startswith(models.CRAP_GAP))
+
+    def test_crap_partial_lcov_yields_gap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            write_lcov(root, ["covered.rs"])
+            report = json.dumps(
+                {
+                    "diagnostics": {
+                        "matched_files": 1,
+                        "analyzed_files": 2,
+                        "source_only": {"examples": ["uncovered.rs"]},
+                    },
+                    "entries": [
+                        {
+                            "file": "uncovered.rs",
+                            "function": "b",
+                            "line": 1,
+                            "crap": 12.0,
+                            "coverage": None,
+                        }
+                    ],
+                }
+            )
+            with patch.object(measure.prober, "execute_tool_command") as run:
+                run.return_value = (0, report, [])
+                risks, gaps = measure.gather_crap_risks(
+                    root, False, {"cargo_crap": unavailable("cargo_crap")},
+                    root,
+                )
+        self.assertEqual(risks, [])
+        self.assertTrue(gaps[0].startswith(models.CRAP_GAP))
+        self.assertIn("uncovered.rs", gaps[0])
+
+    def test_crap_null_coverage_excluded_with_full_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            write_lcov(root, ["covered.rs"])
+            report = json.dumps(
+                {
+                    "diagnostics": {
+                        "matched_files": 1,
+                        "analyzed_files": 1,
+                        "source_only": {"examples": []},
+                    },
+                    "entries": [
+                        {
+                            "file": "covered.rs",
+                            "function": "a",
+                            "line": 1,
+                            "crap": 4.0,
+                            "coverage": 100.0,
+                        },
+                        {
+                            "file": "covered.rs",
+                            "function": "b",
+                            "line": 5,
+                            "crap": 12.0,
+                            "coverage": None,
+                        },
+                    ],
+                }
+            )
+            with patch.object(measure.prober, "execute_tool_command") as run:
+                run.return_value = (0, report, [])
+                risks, gaps = measure.gather_crap_risks(
+                    root, False, {"cargo_crap": unavailable("cargo_crap")},
+                    root,
+                )
+        self.assertEqual(risks, [])
+        self.assertEqual(len(gaps), 1)
+        self.assertIn("1 functions lack coverage", gaps[0])
+
+    def test_crap_out_of_scope_files_are_not_ranked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            write_lcov(root, ["crates/foo/lib.rs"])
+            target = root / "crates" / "foo"
+            target.mkdir(parents=True)
+            report = json.dumps(
+                {
+                    "diagnostics": {
+                        "matched_files": 2,
+                        "analyzed_files": 2,
+                        "source_only": {"examples": []},
+                    },
+                    "entries": [
+                        {
+                            "file": "crates/foo/lib.rs",
+                            "function": "in_scope",
+                            "line": 1,
+                            "crap": 9.0,
+                            "coverage": 100.0,
+                        },
+                        {
+                            "file": "other.rs",
+                            "function": "out_scope",
+                            "line": 1,
+                            "crap": 30.0,
+                            "coverage": 100.0,
+                        },
+                    ],
+                }
+            )
+            with patch.object(measure.prober, "execute_tool_command") as run:
+                run.return_value = (0, report, [])
+                risks, gaps = measure.gather_crap_risks(
+                    root, False, {"cargo_crap": unavailable("cargo_crap")},
+                    target,
+                )
+        self.assertEqual([risk.function for risk in risks], ["in_scope"])
+        self.assertEqual(len(gaps), 1)
+        self.assertIn("outside", gaps[0])
+
+    def test_crap_excludes_policy_ignored_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            write_lcov(root, ["other.rs"])
+            report = json.dumps(
+                {
+                    "diagnostics": {
+                        "matched_files": 2,
+                        "analyzed_files": 3,
+                        "source_only": {
+                            "examples": ["src/cli/a.rs"],
+                            "count": 1,
+                        },
+                    },
+                    "entries": [
+                        {
+                            "file": "src/cli/a.rs",
+                            "function": "cli_fn",
+                            "line": 1,
+                            "crap": 12.0,
+                            "coverage": None,
+                        },
+                        {
+                            "file": "other.rs",
+                            "function": "other_fn",
+                            "line": 1,
+                            "crap": 9.0,
+                            "coverage": 0.0,
+                        },
+                    ],
+                }
+            )
+            with (
+                patch.object(measure.prober, "execute_tool_command") as run,
+                patch.dict(
+                    measure.os.environ,
+                    {"COVERAGE_IGNORE_REGEX": "src/cli(/|$)"},
+                ),
+            ):
+                run.return_value = (0, report, [])
+                risks, gaps = measure.gather_crap_risks(
+                    root,
+                    False,
+                    {"cargo_crap": unavailable("cargo_crap")},
+                    root,
+                )
+        self.assertEqual(
+            [risk.function for risk in risks], ["other_fn"]
+        )
+        joined = " ".join(gaps)
+        self.assertNotIn("other.rs", joined)
+        self.assertNotIn("src/cli/a.rs", joined)
+        self.assertNotIn("cli_fn", joined)
+        self.assertNotIn("lack coverage data", joined)
+
+    def test_crap_scope_record_written_for_diff_guard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            write_lcov(root, ["lib.rs"])
+            report = json.dumps(
+                {
+                    "diagnostics": {
+                        "matched_files": 1,
+                        "analyzed_files": 1,
+                        "source_only": {"examples": []},
+                    },
+                    "entries": [
+                        {
+                            "file": "lib.rs",
+                            "function": "a",
+                            "line": 1,
+                            "crap": 9.0,
+                            "coverage": 100.0,
+                        }
+                    ],
+                }
+            )
+            with patch.object(measure.prober, "execute_tool_command") as run:
+                run.return_value = (0, report, [])
+                risks, gaps = measure.gather_crap_risks(
+                    root, False, {"cargo_crap": unavailable("cargo_crap")},
+                    root,
+                )
+        self.assertEqual(gaps, [])
+        self.assertEqual([risk.function for risk in risks], ["a"])
+        self.assertEqual(risks[0].crap_score, 9.0)
+
+    def test_diff_suppresses_incompatible_deltas(self):
+        def report(
+            tool_versions: dict[str, str],
+            crap_scope: str | None,
+            crap_count: int,
+        ) -> models.ArchitecturalBaselineReport:
+            metrics = models.BaselineMetrics.model_construct(
+                total_sloc=20,
+                total_comment_lines=0,
+                total_doc_comments=0,
+                public_api_item_count=0,
+                module_count=1,
+                cyclic_dependencies_count=0,
+                elevated_crap_functions_count=crap_count,
+                high_crap_functions_count=0,
+                maintainability_hotspots_count=0,
+                duplicate_dependencies_count=0,
+                graph_nodes_count=10,
+                graph_edges_count=0,
+                kimun_cycle_count=0,
+                max_file_sloc=20,
+                unbounded_channels_count=0,
+                non_test_unwraps_count=0,
+            )
+            return models.ArchitecturalBaselineReport.model_construct(
+                baseline_metrics=metrics,
+                tool_versions=tool_versions,
+                crap_scope=crap_scope,
+                target=models.TargetDescriptor(path="src", crate="workspace"),
+                gaps=[],
+            )
+
+        old = report({"cargo_crap": "0.7.0"}, "target", 2)
+        new_crap = report({"cargo_crap": "0.8.0"}, "target", 5)
+        new_scope = report({"cargo_crap": "0.7.0"}, "workspace-wide", 5)
+        legacy = report({}, None, 5)
+
+        crap_spec = next(
+            spec
+            for spec in diff.DIFF_METRIC_SCHEMA
+            if spec.attribute_name == "elevated_crap_functions_count"
+        )
+        sloc_spec = next(
+            spec
+            for spec in diff.DIFF_METRIC_SCHEMA
+            if spec.attribute_name == "total_sloc"
+        )
+
+        table = diff.generate_diff_table(old, new_crap)
+        crap_row = diff.format_markdown_diff_row(
+            crap_spec,
+            old.baseline_metrics,
+            new_crap.baseline_metrics,
+            incompatible=diff.deltas_incompatible(
+                old, new_crap, crap_spec
+            ),
+        )
+        sloc_row = diff.format_markdown_diff_row(
+            sloc_spec,
+            old.baseline_metrics,
+            new_crap.baseline_metrics,
+            incompatible=diff.deltas_incompatible(
+                old, new_crap, sloc_spec
+            ),
+        )
+        self.assertIn("incompatible", crap_row)
+        self.assertNotIn("incompatible", sloc_row)
+        self.assertIn("cargo-crap", table)
+
+        for final in (new_scope, legacy):
+            row = diff.format_markdown_diff_row(
+                crap_spec,
+                old.baseline_metrics,
+                final.baseline_metrics,
+                incompatible=diff.deltas_incompatible(
+                    old, final, crap_spec
+                ),
+            )
+            self.assertIn("incompatible", row)
+
     def test_startup_failure_is_not_no_matches(self):
         with patch.object(
             process.subprocess, "Popen", side_effect=OSError("exec format")

@@ -16,7 +16,7 @@ from pydantic import BaseModel
 T = TypeVar("T", bound=BaseModel)
 
 
-def read_json_model(file_path: pathlib.Path, model_class: type[T]) -> T:
+def read_json_model[T](file_path: pathlib.Path, model_class: type[T]) -> T:
     """Read a JSON file and validate it against a Pydantic model class.
 
     Args:

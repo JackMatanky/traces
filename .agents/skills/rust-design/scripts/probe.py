@@ -37,7 +37,7 @@ def main() -> None:
     )
 
     report = models.ProbeReport(
-        timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        timestamp=datetime.datetime.now(datetime.UTC).isoformat(),
         environment=env_context,
         tools=probed_tools,
     )

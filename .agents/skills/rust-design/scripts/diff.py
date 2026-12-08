@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import pathlib
+import posixpath
 import sys
 from typing import NamedTuple
 
@@ -70,6 +71,7 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
     ArchitecturalMetricSpec(
         label="Elevated CRAP Functions (>8.0)",
         attribute_name="elevated_crap_functions_count",
+        source_gap=models.CRAP_GAP,
         evidence_source=(
             catalog.ANALYSIS_TOOL_CATALOG["cargo_crap"].default_evidence_name
             or "cargo-crap"
@@ -78,6 +80,7 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
     ArchitecturalMetricSpec(
         label="High CRAP Functions (>15.0)",
         attribute_name="high_crap_functions_count",
+        source_gap=models.CRAP_GAP,
         evidence_source=(
             catalog.ANALYSIS_TOOL_CATALOG["cargo_crap"].default_evidence_name
             or "cargo-crap"
@@ -86,6 +89,7 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
     ArchitecturalMetricSpec(
         label="Maintainability Hotspots",
         attribute_name="maintainability_hotspots_count",
+        source_gap=models.MESSRUST_GAP,
         evidence_source=(
             catalog.ANALYSIS_TOOL_CATALOG["messrust"].default_evidence_name
             or "messrust"
@@ -120,6 +124,12 @@ DIFF_METRIC_SCHEMA: tuple[ArchitecturalMetricSpec, ...] = (
             catalog.ANALYSIS_TOOL_CATALOG["codegraph"].default_evidence_name
             or "codegraph / rustgraph"
         ),
+    ),
+    ArchitecturalMetricSpec(
+        label="File Graph SCC Cycles (Kimün, advisory)",
+        attribute_name="kimun_cycle_count",
+        source_gap=models.KIMUN_GAP,
+        evidence_source="kimun km deps",
     ),
     ArchitecturalMetricSpec(
         label="Max File SLoC (God-Module Risk)",
@@ -200,7 +210,44 @@ def metric_value(
         )
     ):
         return "not measured"
-    return getattr(metrics, attribute)
+    value = getattr(metrics, attribute)
+    return "not measured" if value is None else value
+
+
+VERSIONED_METRIC_TOOLS = {
+    models.CRAP_GAP: ("cargo_crap", "cargo-crap"),
+    models.MESSRUST_GAP: ("messrust", "MessRust"),
+    models.KIMUN_GAP: ("kimun", "Kimün"),
+}
+
+
+def deltas_incompatible(
+    baseline: models.ArchitecturalBaselineReport,
+    final: models.ArchitecturalBaselineReport,
+    spec: ArchitecturalMetricSpec,
+) -> str | None:
+    """Explain why two measurements from a versioned tool cannot be compared."""
+    if spec.source_gap not in VERSIONED_METRIC_TOOLS:
+        return None
+    key, label = VERSIONED_METRIC_TOOLS[spec.source_gap]
+    before = baseline.tool_versions.get(key, "").strip()
+    after = final.tool_versions.get(key, "").strip()
+    if not before or not after or before != after:
+        return (
+            f"{label} versions: {before or 'unknown'} vs. "
+            f"{after or 'unknown'}"
+        )
+    if spec.source_gap == models.CRAP_GAP and (
+        not baseline.crap_scope or baseline.crap_scope != final.crap_scope
+    ):
+        return "CRAP scopes differ or are unknown"
+    if (
+        baseline.target.crate != final.target.crate
+        or posixpath.normpath(baseline.target.path)
+        != posixpath.normpath(final.target.path)
+    ):
+        return "target scopes differ"
+    return None
 
 
 def format_markdown_diff_row(
@@ -209,6 +256,8 @@ def format_markdown_diff_row(
     final_metrics: models.BaselineMetrics,
     baseline_gaps: list[str] | None = None,
     final_gaps: list[str] | None = None,
+    *,
+    incompatible: str | None = None,
 ) -> str:
     """Format a single Markdown table row comparing two metric values."""
     b_val = metric_value(
@@ -221,15 +270,20 @@ def format_markdown_diff_row(
         final_metrics, final_gaps or [], spec.attribute_name, spec.source_gap
     )
     delta_cell = "N/A"
+    evidence = spec.evidence_source
     if not isinstance(b_val, str) and not isinstance(f_val, str):
-        delta_str, pct_str = calculate_metric_delta(b_val, f_val)
-        delta_cell = (
-            delta_str if pct_str == "N/A" else f"{delta_str} ({pct_str})"
-        )
-    return (
-        f"| {spec.label} | {b_val} | {f_val} | {delta_cell} | "
-        f"{spec.evidence_source} |"
-    )
+        if incompatible:
+            delta_cell = "incompatible"
+            escaped = "&#124;".join(
+                " ".join(incompatible.split()).split("|")
+            )
+            evidence += f" ({escaped})"
+        else:
+            delta_str, pct_str = calculate_metric_delta(b_val, f_val)
+            delta_cell = (
+                delta_str if pct_str == "N/A" else f"{delta_str} ({pct_str})"
+            )
+    return f"| {spec.label} | {b_val} | {f_val} | {delta_cell} | {evidence} |"
 
 
 def generate_diff_table(
@@ -244,7 +298,14 @@ def generate_diff_table(
     for spec in DIFF_METRIC_SCHEMA:
         rows.append(
             format_markdown_diff_row(
-                spec, base_m, final_m, base_report.gaps, final_report.gaps
+                spec,
+                base_m,
+                final_m,
+                base_report.gaps,
+                final_report.gaps,
+                incompatible=deltas_incompatible(
+                    base_report, final_report, spec
+                ),
             )
         )
 
@@ -262,11 +323,13 @@ def generate_diff_table(
             < base_comments * final_m.total_sloc
         )
         if final_comments < base_comments or ratio_dropped:
-            rows.extend([
-                "",
-                "Review comment preservation: total comment lines "
-                "or comments per SLoC decreased.",
-            ])
+            rows.extend(
+                [
+                    "",
+                    "Review comment preservation: total comment lines "
+                    "or comments per SLoC decreased.",
+                ]
+            )
 
     return "\n".join(rows)
 
@@ -280,9 +343,12 @@ def generate_scoreboard_table(
         m = report.baseline_metrics
         sloc = metric_value(m, report.gaps, "total_sloc", size.TOKEI_GAP)
         docs = metric_value(m, report.gaps, "total_doc_comments", size.RG_GAP)
+        crap = metric_value(
+            m, report.gaps, "elevated_crap_functions_count", models.CRAP_GAP
+        )
         rows.append(
             f"| {label} | {sloc} | {docs} | "
-            f"{m.elevated_crap_functions_count} | {m.public_api_item_count} | "
+            f"{crap} | {m.public_api_item_count} | "
             f"{m.graph_edges_count} | Passed | observed |"
         )
     return "\n".join(rows)
@@ -304,13 +370,15 @@ def generate_ledger_summary(ledger: models.ArchitecturalLedger) -> str:
         )
 
     if ledger.scoreboard:
-        lines.extend([
-            "",
-            "### Empirical Scoreboard",
-            "| Step / Trial | Ref | SLoC | Comments | CRAP > 8 "
-            "| Public API | Status |",
-            "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
-        ])
+        lines.extend(
+            [
+                "",
+                "### Empirical Scoreboard",
+                "| Step / Trial | Ref | SLoC | Comments | CRAP > 8 "
+                "| Public API | Status |",
+                "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+            ]
+        )
         for s in ledger.scoreboard:
             lines.append(
                 f"| {s.step_or_trial} | {s.commit_or_ref} | {s.sloc} | "

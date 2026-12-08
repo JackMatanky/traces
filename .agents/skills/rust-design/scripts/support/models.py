@@ -11,6 +11,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 GRAPH_NODES_GAP = "graph node metrics:"
+KIMUN_GAP = "kimun file graph:"
+MESSRUST_GAP = "messrust hotspots:"
+CRAP_GAP = "coverage-backed CRAP:"
 
 
 # ---------------------------------------------------------------------------
@@ -101,11 +104,14 @@ class CrapRiskRecord(StrictSchemaModel):
     crap_score: float = Field(ge=0.0)
 
 
+HotspotSeverity = Literal["high", "warning", "info"]
+
+
 class MaintainabilityHotspot(StrictSchemaModel):
     """Maintainability finding from static analysis."""
 
     raw: str
-    severity: Literal["high", "warning", "info"] = "high"
+    severity: HotspotSeverity = "high"
 
 
 class DependencyDegree(StrictSchemaModel):
@@ -156,6 +162,13 @@ class BaselineMetrics(StrictSchemaModel):
     duplicate_dependencies_count: int = Field(ge=0)
     graph_nodes_count: int = Field(ge=0)
     graph_edges_count: int = Field(ge=0)
+    kimun_cycle_count: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "File-level SCC cycles from Kimün km deps; None if unmeasured"
+        ),
+    )
     max_file_sloc: int = Field(
         default=0,
         ge=0,
@@ -203,6 +216,18 @@ class ArchitecturalBaselineReport(StrictSchemaModel):
     crap_risks: list[CrapRiskRecord] = Field(default_factory=list)
     hotspots: list[MaintainabilityHotspot] = Field(default_factory=list)
     duplicate_dependencies: list[str] = Field(default_factory=list)
+    kimun_cycle_detail: list[str] = Field(
+        default_factory=list,
+        description="Kimün file-graph cycles as space-joined module paths",
+    )
+    tool_versions: dict[str, str] = Field(
+        default_factory=dict,
+        description="Observed versions of probed analysis tools",
+    )
+    crap_scope: Literal["target", "workspace-wide"] | None = Field(
+        default=None,
+        description="CRAP measurement scope. None means unknown or incomplete.",
+    )
     gaps: list[str] = Field(default_factory=list)
 
 

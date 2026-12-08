@@ -7,12 +7,12 @@ dedicated session or process group and terminating the entire tree upon expiry.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import os
 import pathlib
 import signal
 import subprocess
 import sys
-from dataclasses import dataclass
 
 
 @dataclass(slots=True)

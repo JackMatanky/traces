@@ -6,11 +6,11 @@ resolve target crate names, and probes project-level task runners such as mise.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import pathlib
 import re
 import shutil
 import sys
-from dataclasses import dataclass
 
 from .models import EnvironmentContext
 
@@ -43,7 +43,7 @@ def find_workspace_root(start_path: pathlib.Path | None = None) -> pathlib.Path:
         Resolved pathlib.Path for the workspace root directory.
     """
     current: pathlib.Path = (start_path or pathlib.Path.cwd()).resolve()
-    for parent in [current] + list(current.parents):
+    for parent in [current, *list(current.parents)]:
         if (parent / ".git").exists() or (parent / "Cargo.lock").exists():
             return parent
     return current
@@ -71,7 +71,7 @@ def resolve_target_crate(
         resolved_target if resolved_target.is_dir() else resolved_target.parent
     )
 
-    for probe_dir in [search_dir] + list(search_dir.parents):
+    for probe_dir in [search_dir, *list(search_dir.parents)]:
         cargo_toml = probe_dir / "Cargo.toml"
         if cargo_toml.is_file():
             try:

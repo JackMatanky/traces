@@ -146,6 +146,8 @@ def execute_tool_command(
     probe_status: ToolProbeStatus,
     purpose: str,
     timeout_seconds: int = 45,
+    *,
+    success_codes: tuple[int, ...] = (0,),
 ) -> tuple[int, str, list[str]]:
     """Execute an analyzer according to its discovered capability source.
 
@@ -157,6 +159,7 @@ def execute_tool_command(
         probe_status: Probed capability status for this tool.
         purpose: Human-readable description of measurement purpose.
         timeout_seconds: Subprocess execution timeout in seconds.
+        success_codes: Exit codes that carry valid output.
 
     Returns:
         Tuple of (exit_code, stdout_content, recorded_gaps_list).
@@ -169,13 +172,13 @@ def execute_tool_command(
 
     if spec.command.startswith("cargo "):
         sub_arg = spec.command.split()[1]
-        exec_cmd = ["cargo", sub_arg] + args
+        exec_cmd = ["cargo", sub_arg, *args]
     elif probe_status.source == "cargo" and spec.cargo_subcommand:
-        exec_cmd = ["cargo", spec.cargo_subcommand] + args
+        exec_cmd = ["cargo", spec.cargo_subcommand, *args]
     elif probe_status.source == "mise" and shutil.which("mise"):
-        exec_cmd = ["mise", "exec", "--", spec.command] + args
+        exec_cmd = ["mise", "exec", "--", spec.command, *args]
     else:
-        exec_cmd = [spec.command] + args
+        exec_cmd = [spec.command, *args]
 
     result: ProcessExecutionResult = run_process(
         exec_cmd,
@@ -184,7 +187,7 @@ def execute_tool_command(
     )
 
     gaps: list[str] = []
-    if not result.succeeded:
+    if result.exit_code not in success_codes or result.timed_out:
         err_detail: str = (
             result.stderr.strip() or f"exit code {result.exit_code}"
         )
