@@ -2,7 +2,7 @@
 
 Candidate-guarantee inventory for the root `src/*.rs` primitives, the
 `test-utils` public surface, and the cross-cutting error/exit/diagnostic
-conventions. Entry format per [issue 01](../issues/01-surface-workflows.md);
+conventions. Entry format per [issue 01](../tickets/01-surface-workflows.md);
 citation convention: `file:line` (this repo), `ADR 0004` (docs/adr/NNNN-*),
 `mise.toml:NN`. Every claim below was read at source, not remembered.
 

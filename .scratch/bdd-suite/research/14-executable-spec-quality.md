@@ -6,7 +6,7 @@ Layout note (2026-11-05): this record is older than the move of the scenarios to
 read the capability folder. Section 5 of `.scratch/bdd-suite/spec.md` is
 current.
 
-This document supports [ticket 14](../issues/14-adoption-roadmap.md). It
+This document supports [ticket 14](../tickets/14-adoption-roadmap.md). It
 collects evidence on how to write high-quality Gherkin feature files and step
 glue. It targets a single-crate Rust CLI repository with developer-only authors.
 

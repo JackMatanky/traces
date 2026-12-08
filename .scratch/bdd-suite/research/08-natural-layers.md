@@ -1,7 +1,7 @@
 # Research 08: Natural Layer Mapping and Test Layer Responsibilities
 
 This note gives evidence for [ticket
-08](../issues/08-layer-responsibilities.md). It maps candidate guarantees from
+08](../tickets/08-layer-responsibilities.md). It maps candidate guarantees from
 research 01 to 05 to their natural test layer under ticket 07's binding tiering
 rule.
 

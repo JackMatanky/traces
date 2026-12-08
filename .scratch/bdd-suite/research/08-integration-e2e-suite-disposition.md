@@ -1,11 +1,11 @@
 # Research 08: Integration and E2E suite disposition
 
 This document gives evidence for [ticket
-08](../issues/08-layer-responsibilities.md), decisions (b) and (d). It reviews
+08](../tickets/08-layer-responsibilities.md), decisions (b) and (d). It reviews
 the completed work in `.scratch/integration-e2e-suite/` (`spec.md`,
 `test-arch-audit.md`, `issues/01..19`) against current repository wiring and BDD
-decisions from [ticket 06](../issues/06-framework-revalidation.md) and [ticket
-07](../issues/07-boundary-tiering.md).
+decisions from [ticket 06](../tickets/06-framework-revalidation.md) and [ticket
+07](../tickets/07-boundary-tiering.md).
 
 > **Superseded in part by ticket 08.** The recommendations in section 5 are
 > input, not decisions. Ticket 08 chose to fold scenarios into the e2e binary

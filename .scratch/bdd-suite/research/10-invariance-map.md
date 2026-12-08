@@ -1,6 +1,6 @@
 # Research 10: Invariance map
 
-This file serves [ticket 10](../issues/10-refactor-resilience.md), decision (a).
+This file serves [ticket 10](../tickets/10-refactor-resilience.md), decision (a).
 It lists the guarantees that pass ticket 07 conditions 1 and 2: observable
 behavior, and an observable channel. Each entry cites its inventory item and its
 tier in

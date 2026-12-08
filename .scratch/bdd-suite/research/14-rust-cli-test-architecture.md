@@ -6,7 +6,7 @@ Layout note (2026-11-05): this record is older than the move of the scenarios to
 read the capability folder. Section 5 of `.scratch/bdd-suite/spec.md` is
 current.
 
-This document supports [ticket 14](../issues/14-adoption-roadmap.md). It
+This document supports [ticket 14](../tickets/14-adoption-roadmap.md). It
 investigates how mature Rust CLI and developer tooling projects structure
 end-to-end and behavioral tests. The document evaluates test layouts, execution
 harnesses, snapshot tools, hermetic sandboxing, PTY testing, and real-world BDD

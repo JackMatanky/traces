@@ -1,6 +1,6 @@
 # Research 14: Test strategy foundations for BDD adoption
 
-This research note supports [ticket 14](../issues/14-adoption-roadmap.md). It
+This research note supports [ticket 14](../tickets/14-adoption-roadmap.md). It
 examines primary evidence on overall test architecture, quality metrics, and
 documentation alignment. It ensures that BDD adoption creates a coherent system
 rather than an isolated silo.
@@ -101,7 +101,7 @@ Method (2026-11-03):
   Example-based tests (including BDD) verify representative user-visible
   journeys [H3, H20]. They do not prove algebraic invariance across arbitrary
   inputs [H14].
-- **Proptest Stategy Composition:** Proptest defines generation strategies per
+- **Proptest Strategy Composition:** Proptest defines generation strategies per
   value rather than per type, allowing constrained generation and integrated
   shrinking without rejecting inputs [H15].
 - **Structure-Aware Fuzzing:** Raw byte fuzzing fails on structured formats

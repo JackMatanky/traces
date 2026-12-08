@@ -7,7 +7,7 @@ read the capability folder. Section 5 of `.scratch/bdd-suite/spec.md` is
 current.
 
 This file supports
-[12: Coverage-gap methodology](../issues/12-coverage-gap-methodology.md).
+[12: Coverage-gap methodology](../tickets/12-coverage-gap-methodology.md).
 The ticket is claimed. The grilling has not started yet.
 
 This dossier consolidates five parallel research passes into one document.

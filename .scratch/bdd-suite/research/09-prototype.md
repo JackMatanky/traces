@@ -7,7 +7,7 @@ read the capability folder. Section 5 of `.scratch/bdd-suite/spec.md` is
 current.
 
 This file supports
-[09: Prototype BDD inside the e2e binary](../issues/09-bdd-e2e-prototype.md). It
+[09: Prototype BDD inside the e2e binary](../tickets/09-bdd-e2e-prototype.md). It
 records the test measurements from a throwaway spike in the repo. The spike
 folds `rstest-bdd` scenarios into `tests/e2e.rs`.
 

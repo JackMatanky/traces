@@ -1,7 +1,7 @@
 # Research 08: Prior art for layer responsibilities
 
 This note collects external primary sources for [ticket
-08](../issues/08-layer-responsibilities.md). It examines how projects and
+08](../tickets/08-layer-responsibilities.md). It examines how projects and
 authorities separate BDD scenarios from other test layers.
 
 ## 1. Sources examined

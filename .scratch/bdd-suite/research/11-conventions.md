@@ -7,7 +7,7 @@ read the capability folder. Section 5 of `.scratch/bdd-suite/spec.md` is
 current.
 
 This file supports
-[11: Feature and step organization](../issues/11-feature-step-organization.md).
+[11: Feature and step organization](../tickets/11-feature-step-organization.md).
 It records what Cucumber and Rust BDD practice say about layout and
 organization. It also records the corrections to the first round of
 recommendations in the grilling session.

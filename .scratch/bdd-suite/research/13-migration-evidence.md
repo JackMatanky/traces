@@ -1,6 +1,6 @@
 # Research 13: Evidence for the migration and reuse policy
 
-This note supports [ticket 13](../issues/13-migration-reuse-policy.md). It
+This note supports [ticket 13](../tickets/13-migration-reuse-policy.md). It
 collects external evidence on how to retire, move, strengthen and convert
 tests, and how to prove that a migration loses no guarantee.
 

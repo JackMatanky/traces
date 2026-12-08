@@ -7,7 +7,7 @@ about each crate are cited as `rstest-bdd §N` or `cucumber-rs §N`, pointing at
 the section in that file. `file:line` is a line in this repo.
 
 The recommendation at the end is advice, not a decision. Wayfinder ticket
-[06: Framework re-validation](../issues/06-framework-revalidation.md) re-checks
+[06: Framework re-validation](../tickets/06-framework-revalidation.md) re-checks
 it against the repo's own constraints before any adoption work starts.
 
 ---
@@ -73,7 +73,7 @@ tokio), a younger single-maintainer crate, and no runtime hooks or tag CLI.
 ## 4. Adoption steps (nothing implemented)
 
 These steps follow from the recommendation. Ticket
-[06: Framework re-validation](../issues/06-framework-revalidation.md) confirms
+[06: Framework re-validation](../tickets/06-framework-revalidation.md) confirms
 or rejects them first.
 
 1. **Spike (half-day)**: add dev-deps `rstest-bdd = "=0.6.0"` and

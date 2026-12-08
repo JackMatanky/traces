@@ -7,7 +7,7 @@ read the capability folder. Section 5 of `.scratch/bdd-suite/spec.md` is
 current.
 
 This file supports [06: Framework
-re-validation](../issues/06-framework-revalidation.md). The spike was a
+re-validation](../tickets/06-framework-revalidation.md). The spike was a
 throwaway crate at `/tmp/bdd-spike`. It is not part of the repo. This file is
 the durable record of what the spike did and found.
 

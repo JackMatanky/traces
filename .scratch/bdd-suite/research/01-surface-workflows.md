@@ -1,6 +1,6 @@
 # Research 01: Surface workflows (candidate guarantee inventory)
 
-Question (from [issue 01](../issues/01-surface-workflows.md)): which observable
+Question (from [issue 01](../tickets/01-surface-workflows.md)): which observable
 behaviors of the surface layer are *intentional guarantees* rather than
 incidental behavior? Scope: `src/cli/`, `src/dialog/`, `src/config/`, the six
 named e2e files, the three GLOSSARY.md files, ADR 0002/0003/0004, and

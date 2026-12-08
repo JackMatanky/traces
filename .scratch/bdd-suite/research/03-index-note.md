@@ -2,7 +2,7 @@
 
 Breadth-first survey of `src/index/` and `src/note/` asking which observable
 behaviors are *intentional guarantees* vs incidental. Entry format follows
-[issue 01](../issues/01-surface-workflows.md): guarantee (observable contract),
+[issue 01](../tickets/01-surface-workflows.md): guarantee (observable contract),
 then one meta line: class (invariant / state transition / workflow / error
 semantics / edge case), verdict with evidence, pinned today (an existing test
 enforces it), Gherkin-suitability.

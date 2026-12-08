@@ -39,7 +39,7 @@ audit tables as dated input.
   and the moving seams.
 - [Ticket 11](11-feature-step-organization.md): the home for converted tests,
   the step lifecycle, and the header decision left to this ticket.
-- [Ticket 12](12-coverage-gap-methodology.md): the coverage definition, the five
+- [Ticket 12](tickets/12-coverage-gap-methodology.md): the coverage definition, the five
   row states, the ledger interface, and the open obligations for this ticket.
 - [Ticket 09](09-bdd-e2e-prototype.md): the open CI and `check:layers` risks.
 - `.scratch/integration-e2e-suite/spec.md`: read-only input. Its issues 15 and

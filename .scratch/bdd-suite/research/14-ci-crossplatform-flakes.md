@@ -1,6 +1,6 @@
 # Research 14: Cross-Platform CI and Flake Prevention
 
-This document supports [ticket 14](../issues/14-adoption-roadmap.md). It gathers
+This document supports [ticket 14](../tickets/14-adoption-roadmap.md). It gathers
 external evidence on cross-platform test reliability, runner configuration,
 operating system pitfalls, and flake prevention for Rust workspaces using
 `cargo-nextest`.

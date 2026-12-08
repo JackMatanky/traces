@@ -1,6 +1,6 @@
 # Research 07: Prior art for the boundary-tiering decision
 
-This note is evidence for [ticket 07](../issues/07-boundary-tiering.md). It uses
+This note is evidence for [ticket 07](../tickets/07-boundary-tiering.md). It uses
 three inputs:
 
 - Robert C. Martin: blog posts (2008 to 2018) and AI-era material (2025 to
