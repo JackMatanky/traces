@@ -1,0 +1,12 @@
+#!/bin/bash
+#MISE description="Blast radius of changes since origin/main (kimun)"
+#USAGE flag "--pr <n>" {
+#USAGE   help "Analyze a GitHub pull request instead of the working tree (needs gh)"
+#USAGE }
+set -euo pipefail
+root="${MISE_PROJECT_ROOT:?}"
+if [ -n "${usage_pr:-}" ]; then
+  exec km impact --pr "${usage_pr}" --format json "${root}"
+fi
+base=$(git -C "${root}" merge-base HEAD origin/main 2>/dev/null || git -C "${root}" rev-parse HEAD)
+exec km impact --since-ref "${base}" --format json "${root}"

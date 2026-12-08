@@ -1,0 +1,15 @@
+#!/bin/bash
+#MISE description="Advisory technical-debt report with debtmap (manual, never in verify/hk/CI)"
+#USAGE flag "--top <n>" default="10" help="Show only the top N debt items"
+#USAGE flag "--max-files <n>" default="0" help="Limit analyzed files (0 = no limit)"
+# mise injects usage_* from the #USAGE spec; shellcheck cannot see it (mise
+# documents eval-into-array as the pattern — same waiver as the mess task).
+# shellcheck disable=SC2154
+set -euo pipefail
+root="${MISE_PROJECT_ROOT:?}"
+exec debtmap analyze "${root}" \
+  --format json \
+  --top "${usage_top}" \
+  --max-files "${usage_max_files}" \
+  --no-tui \
+  --output "${root}/target/debtmap-report.json"

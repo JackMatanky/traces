@@ -157,6 +157,13 @@ local quality = new Mapping<String, Step> {
             effect = "write"
         }
     }
+    ["antislop-gate"] = new Step {
+        glob = List("src/**/*.rs", "tests/**/*.rs")
+        check = new CommandSpec {
+            command = "mise run quality:diff"
+            effect = "write"
+        }
+    }
 }
 
 hooks {
@@ -166,6 +173,13 @@ hooks {
         steps = new Mapping<String, Step | Group> {
             ["format"] = new Group { steps = formatting }
             ["validate"] = new Group { steps = validation }
+            ["antislop-staged"] = new Step {
+                glob = List("src/**/*.rs", "tests/**/*.rs")
+                check = new CommandSpec {
+                    command = "mise run quality:diff --staged"
+                    effect = "write"
+                }
+            }
         }
     }
 

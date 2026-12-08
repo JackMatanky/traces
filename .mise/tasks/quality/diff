@@ -1,0 +1,206 @@
+#!/bin/bash
+#MISE description="Fail on new placeholder or stub findings in Rust changes"
+#MISE extends="gate:never-skip"
+#USAGE flag "--base <ref>" default="origin/main" {
+#USAGE   help "Git ref to diff against (merge base is used)"
+#USAGE   long_help """
+#USAGE   Compares Antislop placeholder/stub findings on changed Rust files against
+#USAGE   the same files at the merge base with `<ref>`. Findings that already
+#USAGE   existed pass. Each new finding fails. Untracked files are scanned.
+#USAGE   """
+#USAGE }
+#USAGE flag "--staged" help="Scan the Git index instead of working files"
+#USAGE flag "--metrics" help="Also print advisory Halstead effort increases (kimun)"
+# mise injects usage_* from the #USAGE spec (same waiver as the mess task).
+# shellcheck disable=SC2154
+set -euo pipefail
+export QUALITY_BASE="${usage_base:-}"
+export QUALITY_STAGED="${usage_staged:-}"
+export QUALITY_METRICS="${usage_metrics:-}"
+exec python3 <<'PY'
+"""Compare Rust scanner findings against the matching Git snapshot."""
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def changed_paths(base, staged):
+    args = ["diff", "--name-status", "-z", "--find-renames", "--no-ext-diff"]
+    if staged:
+        args.append("--cached")
+    records = iter(os.fsdecode(git(*args, base, "--")).split("\0")[:-1])
+    changes = {}
+    for status in records:
+        old = next(records)
+        new = next(records) if status.startswith("R") else old
+        if status.startswith("U"):
+            raise ValueError(f"unmerged path: {old}")
+        if not status.startswith("D") and new.endswith(".rs"):
+            changes[new] = None if status.startswith("A") else old
+    if not staged:
+        listing = os.fsdecode(
+            git("ls-files", "-z", "--others", "--exclude-standard")
+        )
+        for path in listing.split("\0"):
+            if path.endswith(".rs"):
+                changes.setdefault(path, None)
+    return changes
+
+
+def write_blob(root, path, contents):
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(contents)
+
+
+def scan(root, count):
+    if not count:
+        return []
+    result = subprocess.run(
+        ["antislop", "--json", "--only", "placeholder,stub", "."],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    try:
+        report = json.loads(result.stdout)
+        findings = report["findings"]
+        if (
+            not isinstance(findings, list)
+            or report["summary"]["files_scanned"] != count
+            or report["summary"]["total_findings"] != len(findings)
+            or result.returncode != bool(findings)
+        ):
+            raise ValueError("unexpected status, finding count, or file count")
+        for item in findings:
+            item["file"] = str(
+                (root / item["file"]).resolve().relative_to(root.resolve())
+            )
+            if not (root / item["file"]).is_file():
+                raise ValueError(f"unknown report path: {item['file']}")
+        return findings
+    except (KeyError, TypeError, ValueError) as error:
+        detail = result.stderr.strip()
+        raise ValueError(
+            f"Antislop returned an invalid report: {error}; {detail}"
+        ) from error
+
+
+def fingerprint(item):
+    return (
+        item["file"],
+        item["category"],
+        item["message"],
+        item["match_text"].strip(),
+    )
+
+
+def compare(base, staged, metrics):
+    changes = changed_paths(base, staged)
+    with tempfile.TemporaryDirectory(prefix="traces-quality-") as temporary:
+        before = Path(temporary) / "before"
+        after = Path(temporary) / "after"
+        before.mkdir()
+        after.mkdir()
+        old_count = new_count = 0
+        for new, old in sorted(changes.items()):
+            live = Path(new)
+            if staged:
+                contents = git("show", f":{new}")
+            elif not live.exists() and not live.is_symlink():
+                continue
+            elif not live.is_file() or live.resolve() != Path.cwd() / live:
+                raise ValueError(f"expected a regular Rust file: {new}")
+            else:
+                contents = live.read_bytes()
+            write_blob(after, new, contents)
+            new_count += 1
+            if old is not None:
+                write_blob(before, new, git("show", f"{base}:{old}"))
+                old_count += 1
+        old_findings = Counter(map(fingerprint, scan(before, old_count)))
+        failures = 0
+        for item in scan(after, new_count):
+            key = fingerprint(item)
+            if old_findings[key]:
+                old_findings[key] -= 1
+                continue
+            row = item
+            print(
+                f"{row['file']}:{row['line']}:{row['column']}: {row['message']}"
+            )
+            failures += 1
+        if not failures and metrics and new_count:
+            report_effort(before, after, old_count)
+        print(f"Quality: {new_count} Rust files, {failures} new findings.")
+        return 1 if failures else 0
+
+
+def report_effort(before, after, old_count):
+    def effort(root):
+        try:
+            result = subprocess.run(
+                ["km", "hal", "--format", "json", "."],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            result.check_returncode()
+            rows = json.loads(result.stdout)
+        except (subprocess.SubprocessError, ValueError) as error:
+            print(f"Advisory metrics skipped: kimun hal failed: {error}")
+            return None
+        return {str(Path(row["path"])): row["effort"] for row in rows}
+
+    old = effort(before) if old_count else {}
+    new = effort(after)
+    if new is None:
+        return
+    for path, score in sorted(new.items()):
+        previous = old.get(path, 0) if old is not None else 0
+        if score > 1.02 * previous:
+            label = "advisory Halstead effort"
+            print(f"{path}: {label} {previous:.0f} -> {score:.0f}")
+
+
+def main():
+    staged = bool(os.environ.get("QUALITY_STAGED"))
+    try:
+        os.chdir(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
+        if staged:
+            base = git("rev-parse", "--verify", "HEAD^{commit}")
+        else:
+            ref = os.environ.get("QUALITY_BASE") or "origin/main"
+            target = git(
+                "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"
+            ).strip()
+            base = git("merge-base", "HEAD", target.decode())
+        return compare(
+            base.decode().strip(),
+            staged,
+            bool(os.environ.get("QUALITY_METRICS")),
+        )
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        StopIteration,
+        subprocess.SubprocessError,
+    ) as error:
+        print(f"Quality check could not run: {error}", file=sys.stderr)
+        return 2
+
+
+sys.exit(main())
+PY

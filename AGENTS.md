@@ -33,6 +33,22 @@ Multi-context — `GLOSSARY-MAP.md` + per-module `GLOSSARY.md` under `src/`. See
 - Subagent results **MUST** be reviewed before use.
 - Only per-call timeouts **MAY** be set, and only when needed and allowed by the harness.
 
+<!-- quality:start -->
+## Quality tools — debt, complexity, and slop gates
+
+Run before you finish any dev task:
+
+- `mise run quality:diff` fails on a new placeholder or stub finding in changed Rust files. Fix the flagged line or revert the change. hk runs `--staged` in pre-commit, the default branch diff in pre-push and check.
+- `mise run impact` prints the blast radius (kimun) of changes since `origin/main`. Cover reached files with tests when the change is risky.
+- `mise run debt` ranks technical debt with debtmap. Advisory only. Never wire it into gates. Use it to plan refactors.
+- `quality:diff --metrics` adds advisory Halstead effort deltas (kimun).
+
+Rules:
+
+- Never add an exclusion for a quality tool without a code comment that gives the reason.
+- Debt and complexity scores inform review. They never block a change by themselves.
+<!-- quality:end -->
+
 <!-- mise:start -->
 ## Mise — Environment & Task Orchestration
 

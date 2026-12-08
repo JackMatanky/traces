@@ -25,3 +25,5 @@ They hold only conventions that belong to this repo. General Rust and style rule
 | --- | --- |
 | `traces-adr-human-accept` | traces AGENTS.md, section "ADRs" |
 | `traces-bench-no-rustflags` | traces CODING_STANDARDS, section "Benchmarking" |
+| `traces-quality-gate-before-finish` | traces AGENTS.md, section "Quality tools — debt, complexity, and slop gates" |
+| `traces-quality-exclusion-needs-reason` | traces AGENTS.md, section "Quality tools — debt, complexity, and slop gates" |
