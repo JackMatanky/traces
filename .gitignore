@@ -96,6 +96,7 @@ CLAUDE.md
 # -------------------------- aislop --------------------------- #
 # Local runtime state only. Keep shared aislop settings tracked.
 /.aislop/session.jsonl
+/.aislop/history.jsonl
 /.aislop/hook.lock
 
 # -------------------- Architecture Design -------------------- #

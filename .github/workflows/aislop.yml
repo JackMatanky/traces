@@ -1,0 +1,38 @@
+---
+name: aislop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  advisory-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Pinned upstream version; npm registry is the only distribution.
+      - name: Install Aislop
+        # zizmor: ignore[adhoc-packages]
+        run: >-
+          npm install --prefix "$RUNNER_TEMP/aislop" aislop@0.24.0
+      - name: Run advisory scan
+        # Aislop can exit nonzero for findings. Antislop remains the gate.
+        continue-on-error: true
+        run: >-
+          "$RUNNER_TEMP/aislop/node_modules/.bin/aislop"
+          scan . --json > "$RUNNER_TEMP/aislop-report.json"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: aislop-report
+          path: ${{ runner.temp }}/aislop-report.json
+          if-no-files-found: error

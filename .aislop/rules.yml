@@ -1,0 +1,8 @@
+---
+rules:
+  # This rule checks text only. Read the module docs to check their content.
+  - name: top-level-rust-module-doc
+    type: require_pattern
+    where: 'src/*.rs'
+    pattern: '//!'
+    severity: warning

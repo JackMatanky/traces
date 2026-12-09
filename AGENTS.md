@@ -42,6 +42,7 @@ Run before you finish any dev task:
 - `mise run impact` prints the blast radius (kimun) of changes since `origin/main`. Cover reached files with tests when the change is risky.
 - `mise run debt` ranks technical debt with debtmap. Advisory only. Never wire it into gates. Use it to plan refactors.
 - `quality:diff --metrics` adds advisory Halstead effort deltas (kimun).
+- `aislop scan` runs the repo config in `.aislop/`. Advisory only: the GitHub `aislop` workflow publishes a JSON report and never blocks. Antislop stays the placeholder gate. Keep the config minimal and never add score targets.
 
 Rules:
 
