@@ -1,0 +1,7 @@
+{
+  "packages": [
+    "npm:pi-rust-helper",
+    "npm:@estebanforge/pi-rust-review",
+    "npm:pi-rust-skills"
+  ]
+}
