@@ -14,8 +14,8 @@ folders: the global rules in `~/.agents/rules` and the project rules in
 import argparse
 import json
 import os
-import sys
 from pathlib import Path
+import sys
 
 PROJECT_RULES_DIR = Path(".agents/rules")
 PROJECT_RULE_GLOB = "traces-*.md"
@@ -59,7 +59,11 @@ def global_rules_dir() -> Path:
     `TRACES_GLOBAL_RULES` overrides the default `~/.agents/rules`.
     """
     override = os.environ.get("TRACES_GLOBAL_RULES")
-    return Path(override).expanduser() if override else Path.home() / ".agents/rules"
+    return (
+        Path(override).expanduser()
+        if override
+        else Path.home() / ".agents/rules"
+    )
 
 
 def build_config(root: Path) -> dict[str, object]:
@@ -81,7 +85,9 @@ def build_config(root: Path) -> dict[str, object]:
         if path.name not in NON_RULE_FILES
     )
     if not global_files:
-        sys.exit(f"error: no global rule files in {global_dir}. Run chezmoi apply.")
+        sys.exit(
+            f"error: no global rule files in {global_dir}. Run chezmoi apply."
+        )
     project_files = sorted(
         path.relative_to(root).as_posix()
         for path in (root / PROJECT_RULES_DIR).glob(PROJECT_RULE_GLOB)
@@ -90,7 +96,10 @@ def build_config(root: Path) -> dict[str, object]:
         "rules": {
             "files": [*global_files, *project_files],
             "exclude": EXCLUDE,
-            "sensitivePaths": {**GLOBAL_SENSITIVE_PATHS, **PROJECT_SENSITIVE_PATHS},
+            "sensitivePaths": {
+                **GLOBAL_SENSITIVE_PATHS,
+                **PROJECT_SENSITIVE_PATHS,
+            },
         }
     }
 
@@ -111,7 +120,13 @@ def main() -> int:
     if args.command == "write":
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(expected, encoding="utf-8")
-        count = len(json.loads(expected)["rules"]["files"])
+        try:
+            count = len(json.loads(expected)["rules"]["files"])
+        except (json.JSONDecodeError, KeyError):
+            print(
+                f"render produced invalid output for {OUTPUT}", file=sys.stderr
+            )
+            return 1
         print(f"wrote {OUTPUT} with {count} rule files")
         return 0
     if not target.exists():
